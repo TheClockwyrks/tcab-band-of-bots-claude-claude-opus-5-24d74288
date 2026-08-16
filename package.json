@@ -2,8 +2,16 @@
   "name": "band-of-bots",
   "version": "0.1.0",
   "private": true,
-  "description": "A Band of Bots game-jam entry that runs entirely in the browser.",
+  "description": "ARCWIRE — a squad-linked battle royale that runs entirely in the browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
   "devDependencies": {
-    "playwright": "1.61.0"
+    "playwright": "1.61.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.12"
   }
 }

@@ -13,3 +13,7 @@ playwright-report/
 
 # Logs.
 *.log
+
+# Asset authoring scratch (tool logs/configs), not needed to build.
+.artwork/
+shots/
