@@ -191,7 +191,7 @@ export class World {
         ai: {
           state: AI_ROAM, think: this.rng.range(0, 1.2), targetSquad: null,
           wanderX: cx, wanderY: cy, aggression: this.rng.range(0.7, 1.35),
-          style: this.rng.int(0, 2), spinWant: 0,
+          style: this.rng.next() < 0.45 ? 0 : this.rng.next() < 0.55 ? 1 : 2, spinWant: 0,
         },
       };
       for (let i = 0; i < CFG.squadSize; i++) {
@@ -1502,7 +1502,7 @@ export class World {
           const d = Math.hypot(ox - ax, oy - ay);
           const a = Math.atan2(oy - ay, ox - ax);
           // brawlers drive the loop over them; shooters hold a firing line
-          const want = ai.style === 2 ? 420 : (sq.formation === 2 ? 260 : 40);
+          const want = ai.style === 2 ? 330 : (sq.formation === 2 ? 240 : 40);
           tx = ox - Math.cos(a) * want; ty = oy - Math.sin(a) * want;
           aimAt = { x: ox, y: oy };
           ai.spinWant = d < sq.radius * 2.4 ? 1 : 0;

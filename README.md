@@ -32,13 +32,13 @@ to six minutes.
 | **Shift** | dash — a wire ram; the loop cuts 50% harder while you're moving |
 | **Space** | **CINCH** — collapse the loop on everything trapped inside it |
 | **Tab** | full map of the yard |
-| **Esc** | pause · **M** mute |
+| **Esc** | pause · **M** mute · **O** options (from the title screen) |
 
 ## Commanding your band
 
 There is no order menu and nothing to click through. Your three bots hold the shape of the
-loop around you at all times, pick their own targets, shoot on their own, dive for repair
-cells when they're hurt, and go pick each other up when someone goes down. You never babysit
+loop around you at all times, pick their own targets, shoot on their own, steer around cover,
+dive for repair cells when they're hurt, and go pick each other up when someone goes down. You never babysit
 them. You give them exactly two inputs, and both are on the mouse:
 
 - **Where the loop points.** Wherever your cursor is, the band leans that way. Push the loop
@@ -54,12 +54,26 @@ The three formations change the loop's shape, and that changes what it is good f
 - **GUARD** — a short, wide arc held between you and your cursor. Nearly double the shot
   absorption; a mobile wall to walk a hurt band out behind.
 
+One of the three is a **heavy** — a squatter, twin-pronged chassis with more hull and a little
+less speed. Every band in the yard is built the same way, so you can read a rival's shape at a
+glance.
+
 ## Wire energy
+
+A filament stretched too far goes slack — it stops cutting and stops blocking until the band
+closes back up — so the loop is only a weapon while you keep it tight.
 
 Everything the wire does costs energy from one shared pool: spinning, cutting, clashing with a
 rival's wire, and soaking incoming bullets. Run it to zero and your loop dies for three and a
 half seconds — no cutting, no blocking, four bots naked in the open. Learning when to let go of
 the trigger and let it spool back up is most of the skill in the game.
+
+## Surge cells
+
+Every minute or so a **surge cell** falls somewhere inside the ring, announced to everyone. Take
+it and your wire runs on free energy for thirteen seconds — no drain, no brownout, and it cuts
+harder, the whole loop burning white. Rival bands want it just as much, so the cell is always a
+fight rather than a gift.
 
 ## The cinch
 

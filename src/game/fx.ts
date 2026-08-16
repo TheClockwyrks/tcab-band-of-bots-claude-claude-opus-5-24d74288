@@ -56,7 +56,8 @@ export class Fx {
     this.shake = 0; this.flash = 0; this.chroma = 0;
   }
 
-  addShake(a: number) { this.shake = Math.min(28, this.shake + a); }
+  shakeScale = 1;
+  addShake(a: number) { this.shake = Math.min(28, this.shake + a * this.shakeScale); }
   addFlash(a: number, color = "#ffffff") { if (a > this.flash) { this.flash = a; this.flashColor = color; } }
 
   particle(p: Partial<Particle> & { x: number; y: number }) {

@@ -9,7 +9,7 @@ import { CFG, DIFFICULTIES, FORMATIONS, MODS, TEAM_COLORS } from "./game/config"
 import { recolor } from "./game/fx";
 import * as psys from "./game/psys";
 
-type State = "menu" | "play" | "pause" | "over" | "help";
+type State = "menu" | "play" | "pause" | "over" | "help" | "options";
 
 const app = document.getElementById("app")!;
 const canvas = document.createElement("canvas");
@@ -48,8 +48,8 @@ let bloomOn = true;
 let bloomProbe = 0;
 
 const SAVE_KEY = "arcwire.save.v1";
-interface Save { runs: number; wins: number; best: number; bestKills: number; totalKills: number; longest: number; seenHelp: boolean; sfx: number; music: number; bloom: boolean; }
-let save: Save = { runs: 0, wins: 0, best: 99, bestKills: 0, totalKills: 0, longest: 0, seenHelp: false, sfx: 0.85, music: 0.6, bloom: true };
+interface Save { runs: number; wins: number; best: number; bestKills: number; totalKills: number; longest: number; seenHelp: boolean; sfx: number; music: number; bloom: boolean; shake: number; }
+let save: Save = { runs: 0, wins: 0, best: 99, bestKills: 0, totalKills: 0, longest: 0, seenHelp: false, sfx: 0.85, music: 0.6, bloom: true, shake: 1 };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) save = { ...save, ...JSON.parse(raw) };
@@ -71,6 +71,7 @@ async function boot() {
   bootBar.style.width = "100%";
   seenHelp = save.seenHelp;
   bloomOn = save.bloom !== false;
+  if (save.shake === undefined) save.shake = 1;
   bootEl.style.transition = "opacity .45s";
   bootEl.style.opacity = "0";
   setTimeout(() => bootEl.remove(), 500);
@@ -82,6 +83,7 @@ async function boot() {
 function startRun() {
   audio.stopLoops();
   world = new World((Math.random() * 1e9) | 0, difficulty);
+  world.fx.shakeScale = save.shake ?? 1;
   const p = world.player;
   cam.x = p.x; cam.y = p.y; cam.scale = 1;
   state = "play";
@@ -113,6 +115,7 @@ function frame(now: number) {
   switch (state) {
     case "menu": updateMenu(dt); break;
     case "help": updateHelp(dt); break;
+    case "options": updateOptions(dt); break;
     case "play": updatePlay(dt); break;
     case "pause": updatePause(dt); break;
     case "over": updateOver(dt); break;
@@ -132,12 +135,75 @@ function updateMenu(dt: number) {
   if (input.hit("ArrowLeft") || input.hit("KeyA")) { menuSel = 0; difficulty = Math.max(0, difficulty - 1); audio.play("ui-move", { vol: 0.5 }); }
   if (input.hit("ArrowRight") || input.hit("KeyD")) { menuSel = 0; difficulty = Math.min(DIFFICULTIES.length - 1, difficulty + 1); audio.play("ui-move", { vol: 0.5 }); }
   if (input.hit("KeyH")) { state = "help"; audio.play("ui-select", { vol: 0.6 }); }
+  if (input.hit("KeyO")) { state = "options"; optSel = 0; audio.play("ui-select", { vol: 0.6 }); }
   if (input.hit("Enter") || input.hit("Space") || input.mouse.leftPressed) {
     audio.play("ui-select", { vol: 0.8 });
     if (!seenHelp) { seenHelp = true; save.seenHelp = true; persist(); state = "help"; }
     else startRun();
   }
   drawMenu();
+}
+
+/* --------------------------------------------------------------- options */
+
+let optSel = 0;
+const OPTIONS = ["MUSIC", "SOUND", "NEON GLOW", "SCREEN SHAKE", "CLEAR CAREER", "BACK"];
+
+function updateOptions(dt: number) {
+  menuT += dt;
+  audio.resume();
+  if (input.hit("ArrowUp") || input.hit("KeyW")) { optSel = (optSel + OPTIONS.length - 1) % OPTIONS.length; audio.play("ui-move", { vol: 0.5 }); }
+  if (input.hit("ArrowDown") || input.hit("KeyS")) { optSel = (optSel + 1) % OPTIONS.length; audio.play("ui-move", { vol: 0.5 }); }
+  const left = input.hit("ArrowLeft") || input.hit("KeyA");
+  const right = input.hit("ArrowRight") || input.hit("KeyD");
+  const step = (v: number, d: number) => clamp(Math.round((v + d) * 10) / 10, 0, 1);
+  if (left || right) {
+    const d = right ? 0.1 : -0.1;
+    if (optSel === 0) { save.music = step(save.music, d); audio.setMusicVolume(save.music); }
+    if (optSel === 1) { save.sfx = step(save.sfx, d); audio.setSfxVolume(save.sfx); audio.play("ui-move", { vol: 0.6 }); }
+    if (optSel === 2) { bloomOn = right; save.bloom = bloomOn; bloomProbe = 0; }
+    if (optSel === 3) { save.shake = step(save.shake, d); }
+    persist();
+  }
+  if (input.hit("Enter") || input.hit("Space")) {
+    if (optSel === 4) {
+      save = { ...save, runs: 0, wins: 0, best: 99, bestKills: 0, totalKills: 0, longest: 0 };
+      persist();
+      audio.play("denied", { vol: 0.6 });
+    } else if (optSel === 5) { state = "menu"; audio.play("ui-select", { vol: 0.7 }); }
+    else audio.play("ui-select", { vol: 0.5 });
+  }
+  if (input.hit("Escape") || input.hit("KeyO")) { state = "menu"; audio.play("ui-select", { vol: 0.7 }); }
+  drawOptions();
+}
+
+function drawOptions() {
+  bgGrid(0.7);
+  text(ctx, "OPTIONS", cw / 2, Math.min(120, ch * 0.16), 38, "#a7f4ff", "center", 700, 12);
+  const x = cw / 2 - 250, y0 = Math.min(210, ch * 0.30);
+  for (let i = 0; i < OPTIONS.length; i++) {
+    const yy = y0 + i * 46;
+    const on = optSel === i;
+    ctx.fillStyle = on ? "rgba(20,54,74,0.9)" : "rgba(8,16,28,0.55)";
+    ctx.strokeStyle = on ? "#5fe6ff" : "rgba(110,190,230,0.18)";
+    ctx.lineWidth = on ? 2 : 1;
+    ctx.beginPath(); ctx.roundRect(x, yy - 22, 500, 38, 7); ctx.fill(); ctx.stroke();
+    text(ctx, OPTIONS[i], x + 18, yy + 3, 17, on ? "#e9ffff" : "#7796a8", "left", 700, 2);
+    let val = "";
+    if (i === 0) val = `${Math.round(save.music * 100)}%`;
+    if (i === 1) val = `${Math.round(save.sfx * 100)}%`;
+    if (i === 2) val = bloomOn ? "ON" : "OFF";
+    if (i === 3) val = `${Math.round(save.shake * 100)}%`;
+    if (i === 4) val = save.runs > 0 ? `${save.runs} runs` : "empty";
+    if (i === 5) val = "";
+    text(ctx, val, x + 482, yy + 3, 16, on ? "#ffe066" : "#5c7285", "right", 700, 1);
+    if (on && i < 4) {
+      text(ctx, "\u25c0", x + 300, yy + 3, 14, "#5fe6ff", "left", 700);
+      text(ctx, "\u25b6", x + 340, yy + 3, 14, "#5fe6ff", "left", 700);
+    }
+  }
+  text(ctx, "\u2191 \u2193 select     \u2190 \u2192 adjust     ENTER apply     ESC back",
+    cw / 2, Math.min(y0 + OPTIONS.length * 46 + 40, ch - 40), 13, "#4c6d80", "center", 600, 2);
 }
 
 function updateHelp(dt: number) {
@@ -423,7 +489,7 @@ function drawMenu() {
   ctx.globalAlpha = pulse;
   text(ctx, "PRESS  ENTER  TO DROP", cw / 2, promptY, 26, "#ffe066", "center", 700, 8);
   ctx.globalAlpha = 1;
-  text(ctx, "H — how to play        M — mute", cw / 2, promptY + 28, 13, "#5b7d92", "center", 600, 3);
+  text(ctx, "H — how to play        O — options        M — mute", cw / 2, promptY + 28, 13, "#5b7d92", "center", 600, 3);
 
   // career stats
   if (save.runs > 0) {
