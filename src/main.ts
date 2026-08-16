@@ -412,13 +412,13 @@ function drawHelp() {
   text(ctx, "Drag the loop through rivals to cut them. Trap them inside it and CINCH.",
     cw / 2, 130, 16, "#8fc0d6", "center", 600, 1);
 
-  const x = cw / 2 - 330, y0 = 176;
+  const x = cw / 2 - 350, y0 = 176;
   for (let i = 0; i < HELP_ROWS.length; i++) {
     const yy = y0 + i * 36;
     ctx.fillStyle = i % 2 ? "rgba(10,20,34,0.5)" : "rgba(14,28,44,0.5)";
-    ctx.fillRect(x, yy - 20, 660, 32);
-    text(ctx, HELP_ROWS[i][0], x + 14, yy, 17, "#ffe066", "left", 700, 2);
-    text(ctx, HELP_ROWS[i][1], x + 230, yy, 16, "#bfe0ef", "left", 600, 0.5);
+    ctx.fillRect(x, yy - 20, 700, 32);
+    text(ctx, HELP_ROWS[i][0], x + 14, yy, 16, "#ffe066", "left", 700, 1.5);
+    text(ctx, HELP_ROWS[i][1], x + 250, yy, 16, "#bfe0ef", "left", 600, 0.5);
   }
   const y1 = y0 + HELP_ROWS.length * 36 + 26;
   text(ctx, "WIRE ENERGY drains when you spin, cut, clash or block. Empty it and your wire dies for a few seconds.",

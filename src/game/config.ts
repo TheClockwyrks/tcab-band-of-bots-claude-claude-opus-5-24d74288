@@ -115,7 +115,7 @@ export const TEAM_COLORS = [
 ];
 
 export const DIFFICULTIES = [
-  { key: "scrap",   name: "SCRAPYARD",   blurb: "rivals are sloppy",       dmgMul: 0.78, accMul: 0.78, aggro: 0.86 },
+  { key: "scrap",   name: "SCRAPYARD",   blurb: "rivals are sloppy",       dmgMul: 0.62, accMul: 0.66, aggro: 0.84 },
   { key: "live",    name: "LIVE WIRE",   blurb: "the intended tension",    dmgMul: 1.0,  accMul: 0.98, aggro: 0.96 },
   { key: "arc",     name: "ARC FLASH",   blurb: "rivals hunt in packs",    dmgMul: 1.3,  accMul: 1.14, aggro: 1.18 },
 ];
