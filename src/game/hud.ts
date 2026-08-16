@@ -134,9 +134,12 @@ function drawEdgeMarkers(ctx: CanvasRenderingContext2D, w: World, cw: number, ch
     draw(ax, ay, TEAM_COLORS[sq.color].main, d < 800 ? 13 : 10, d < 800);
   }
   for (const p of w.pickups) {
-    if (p.kind !== "mod") continue;
-    if (Math.hypot(p.x - px, p.y - py) > 1100) continue;
-    draw(p.x, p.y, MODS[p.mod].color, 9, false);
+    if (p.kind === "mod") {
+      if (Math.hypot(p.x - px, p.y - py) > 1100) continue;
+      draw(p.x, p.y, MODS[p.mod].color, 9, false);
+    } else if (p.kind === "surge") {
+      draw(p.x, p.y, "#ffffff", 15, true);
+    }
   }
 }
 
@@ -203,11 +206,12 @@ function drawBottom(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: num
   const e = sq.energy / CFG.wireEnergyMax;
   const brown = sq.brownout > 0;
   text(ctx, "WIRE", bx, by + 2, 12, "#6a8ba3", "left", 700, 2);
-  const ecol = brown ? "#ff5f5f" : e > 0.3 ? "#5fe6ff" : "#ffb03c";
+  const ecol = brown ? "#ff5f5f" : sq.surge > 0 ? "#ffffff" : e > 0.3 ? "#5fe6ff" : "#ffb03c";
   bar(ctx, bx, by + 8, bw, 12, brown ? 1 - sq.brownout / CFG.brownoutTime : e, ecol, "rgba(255,255,255,0.08)");
   ctx.strokeStyle = "rgba(160,220,255,0.35)"; ctx.lineWidth = 1;
   ctx.strokeRect(bx, by + 8, bw, 12);
   if (brown) text(ctx, "REWINDING", bx + bw / 2, by + 18, 12, "#ffd0d0", "center", 700, 3);
+  else if (sq.surge > 0) text(ctx, `SURGE ${sq.surge.toFixed(1)}s`, bx + bw / 2, by + 18, 12, "#0a1620", "center", 700, 3);
 
   // cinch charge
   const cc = sq.cinchCharge / CFG.cinchChargeMax;
@@ -339,10 +343,14 @@ function drawMapInto(ctx: CanvasRenderingContext2D, w: World, x: number, y: numb
     ctx.setLineDash([]);
   }
 
-  // mods
+  // loot
   for (const p of w.pickups) {
-    if (p.kind !== "mod") continue;
-    mapDot(ctx, toX(p.x), toY(p.y), detailed ? 3.5 : 2.5, MODS[p.mod].color);
+    if (p.kind === "mod") mapDot(ctx, toX(p.x), toY(p.y), detailed ? 3.5 : 2.5, MODS[p.mod].color);
+    else if (p.kind === "surge") {
+      ctx.globalAlpha = 0.6 + Math.sin(t * 8) * 0.4;
+      mapDot(ctx, toX(p.x), toY(p.y), detailed ? 6 : 4.5, "#ffffff");
+      ctx.globalAlpha = 1;
+    }
   }
 
   // rival bands: shown as a soft cluster blip

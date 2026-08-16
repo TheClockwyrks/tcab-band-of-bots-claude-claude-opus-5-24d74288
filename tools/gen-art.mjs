@@ -426,6 +426,21 @@ canvas("pickup-cell", 48, 48, (d) => {
   d.rect(12, 38, 24, 3, "#4e7f8f");
 });
 
+canvas("pickup-surge", 64, 64, (d) => {
+  d.blob(32, 32, 30, "#ffffff", 12, 8);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    d.thick(32 + Math.cos(a) * 12, 32 + Math.sin(a) * 12, 32 + Math.cos(a) * 26, 32 + Math.sin(a) * 26, 3, "#bff0ff");
+  }
+  d.circ(32, 32, 15, "#0a1620");
+  d.ring(32, 32, 15, "#ffffff");
+  d.ring(32, 32, 17, "#7fdcff");
+  d.thick(30, 20, 24, 33, 3, "#ffffff");
+  d.thick(24, 33, 33, 33, 3, "#ffffff");
+  d.thick(33, 33, 28, 45, 3, "#ffffff");
+  d.circ(32, 32, 4, "#ffffff");
+});
+
 const MODICONS = [
   ["mod-barb", "#ff5d7a", (d, c) => {
     d.thick(8, 34, 40, 14, 3, c);

@@ -24,6 +24,7 @@ export const CFG = {
   wireDps: 33,
   playerWireMul: 1.44,
   wireThickness: 11,
+  wireMaxLen: 560,     // past this a filament is strained: it neither cuts nor blocks
   wireEnergyMax: 100,
   wireRegen: 9.5,
   wireRegenDelay: 0.55,
@@ -79,6 +80,11 @@ export const CFG = {
   ],
   zonePrep: 12,
   introTime: 3.0,
+  surgeFirst: 62,
+  surgeEvery: 74,
+  surgeTime: 13,
+  surgeDmg: 1.3,
+  surgeLife: 38,
   dropFall: 1.15,
 
   bulletLodRange: 2100,

@@ -170,7 +170,24 @@ function drawPickups(ctx: CanvasRenderingContext2D, w: World, view: any, t: numb
     const bob = Math.sin(t * 3 + p.t * 2) * 4;
     const fading = p.life < 5 ? (Math.sin(t * 14) * 0.5 + 0.5) : 1;
     ctx.globalAlpha = fading;
-    if (p.kind === "cell") {
+    if (p.kind === "surge") {
+      const im = img("pickup-surge");
+      const pulse = 0.75 + Math.sin(t * 6) * 0.25;
+      ctx.globalCompositeOperation = "lighter";
+      const g = img("p-glow");
+      if (g) { ctx.globalAlpha = 0.55 * pulse * fading; ctx.drawImage(g, p.x - 110, p.y - 110 + bob, 220, 220); }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = fading;
+      if (im) ctx.drawImage(im, p.x - 26, p.y - 26 + bob, 52, 52);
+      ctx.strokeStyle = "#ffffff";
+      ctx.globalAlpha = 0.6 * pulse * fading;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([12, 10]);
+      ctx.lineDashOffset = -t * 44;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 46, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+    } else if (p.kind === "cell") {
       const im = img("pickup-cell");
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 0.25 * fading;
@@ -248,7 +265,8 @@ function drawWires(ctx: CanvasRenderingContext2D, w: World, view: any, t: number
     const col = TEAM_COLORS[sq.color];
     const live = w.wireLive(sq);
     const energy = sq.energy / CFG.wireEnergyMax;
-    const alpha = live ? 0.42 + energy * 0.58 : 0.16;
+    const surge = sq.surge > 0;
+    const alpha = live ? (surge ? 1 : 0.42 + energy * 0.58) : 0.16;
     const power = live ? 1 : 0.3;
 
     // whirling loops smear: draw the afterimages under the live wire
@@ -304,6 +322,8 @@ function drawWires(ctx: CanvasRenderingContext2D, w: World, view: any, t: number
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
         const dx = b.x - a.x, dy = b.y - a.y;
         const len = Math.hypot(dx, dy) || 1;
+        const slack = len > CFG.wireMaxLen;
+        if (slack && pass < 2) continue;
         const px = -dy / len, py = dx / len;
         const sag = Math.sin(t * 2.6 + i * 1.7 + sq.id) * Math.min(16, len * 0.045);
         const c1x = mx + px * sag, c1y = my + py * sag;
@@ -332,11 +352,13 @@ function drawWires(ctx: CanvasRenderingContext2D, w: World, view: any, t: number
           ctx.globalAlpha = 0.8 * alpha;
           ctx.lineWidth = (8 + hot * 6 + spin * 3) * power;
         } else {
-          ctx.strokeStyle = hot > 0.3 ? "#ffffff" : col.glow;
-          ctx.globalAlpha = alpha;
-          ctx.lineWidth = (2.6 + hot * 3.5) * power;
+          ctx.strokeStyle = hot > 0.3 || surge ? "#ffffff" : col.glow;
+          ctx.globalAlpha = slack ? alpha * 0.25 : alpha;
+          ctx.lineWidth = slack ? 1.2 : (2.6 + hot * 3.5 + (surge ? 2.4 : 0)) * power;
         }
+        if (slack) { ctx.setLineDash([10, 14]); ctx.lineDashOffset = -t * 40; }
         ctx.stroke();
+        if (slack) ctx.setLineDash([]);
       }
     }
     // travelling charge pulses

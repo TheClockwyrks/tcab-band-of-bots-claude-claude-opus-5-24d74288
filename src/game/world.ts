@@ -75,6 +75,8 @@ export class World {
   firstBlood = false;
   layout = 0;
   hitStop = 0;
+  surgeT = CFG.surgeFirst;
+  surgeActive = false;
   intro = CFG.introTime;
   private tipsFired = new Set<string>();
   dmgStat: Record<string, number> = { wire: 0, bullet: 0, lod: 0, cinch: 0, zone: 0 };
@@ -169,7 +171,7 @@ export class World {
         formation: 0, radius: CFG.radiusDefault, aimAng: a + Math.PI, energy: CFG.wireEnergyMax,
         energyDelay: 0, brownout: 0, spin: 0, spinPhase: this.rng.angle(),
         cinchState: 0, cinchT: 0, cinchCharge: s === 0 ? 0 : 40, cinchScale: 1,
-        boost: 0, boostCd: 0, mods: {}, markX: 0, markY: 0, markT: 0, markTarget: null,
+        boost: 0, boostCd: 0, mods: {}, markX: 0, markY: 0, markT: 0, markTarget: null, surge: 0,
         ring: [], wireHot: [0, 0, 0, 0],
         ai: {
           state: AI_ROAM, think: this.rng.range(0, 1.2), targetSquad: null,
@@ -257,6 +259,7 @@ export class World {
     this.updateBullets(dt);
     this.updateCores(dt);
     this.updatePickups(dt);
+    this.updateSurge(dt);
     this.zoneDamage(dt);
 
     this.fx.update(dt);
@@ -486,6 +489,21 @@ export class World {
   }
 
   private updateSquadState(sq: Squad, dt: number) {
+    if (sq.surge > 0) {
+      sq.surge -= dt;
+      sq.energy = CFG.wireEnergyMax;
+      sq.brownout = 0;
+      if (sq.isPlayer && this.rng.chance(dt * 22)) {
+        const b = sq.ring[this.rng.int(0, Math.max(0, sq.ring.length - 1))];
+        if (b) this.fx.particle({
+          x: b.x + this.rng.range(-24, 24), y: b.y + this.rng.range(-24, 24),
+          vx: this.rng.range(-40, 40), vy: this.rng.range(-60, -10),
+          life: 0.4, max: 0.4, size: 14, color: "#ffffff", tex: "p-glow", grow: -22,
+        });
+      }
+      if (sq.surge <= 0 && sq.isPlayer) this.pushToast("SURGE SPENT", "", "#8fa3b8");
+    }
+
     // energy
     sq.energyDelay -= dt;
     if (sq.brownout > 0) {
@@ -785,6 +803,11 @@ export class World {
 
   wireLive(sq: Squad) { return sq.brownout <= 0 && sq.energy > 0 && sq.ring.length >= 2; }
 
+  /** A filament stretched past its limit goes slack: no cut, no block. */
+  segTaut(a: Bot, b: Bot) {
+    return dist2(a.x, a.y, b.x, b.y) <= CFG.wireMaxLen * CFG.wireMaxLen;
+  }
+
   wireSegs(sq: Squad): [Bot, Bot][] {
     const r = sq.ring;
     const out: [Bot, Bot][] = [];
@@ -802,12 +825,13 @@ export class World {
       const segs = this.wireSegs(sq);
       const spinBonus = 1 + sq.spin * (CFG.spinDamageMul - 1);
       const boostBonus = sq.boost > 0 ? 1.5 : 1;
-      const modMul = (1 + 0.35 * (sq.mods.barb || 0) + 0.05 * (sq.mods.long || 0)) * (sq.isPlayer ? CFG.playerWireMul : 1);
+      const modMul = (1 + 0.35 * (sq.mods.barb || 0) + 0.05 * (sq.mods.long || 0)) * (sq.isPlayer ? CFG.playerWireMul : 1) * (sq.surge > 0 ? CFG.surgeDmg : 1);
       const diffMul = sq.isPlayer ? 1 : DIFFICULTIES[this.difficulty].dmgMul * (1 + sq.tier * 0.06);
       const dps = CFG.wireDps * spinBonus * boostBonus * modMul * diffMul * FORMATIONS[sq.formation].dmg;
       const kb = CFG.knockback * (1 + 1.3 * (sq.mods.kinetic || 0)) * spinBonus;
       for (let si = 0; si < segs.length; si++) {
         const [a, b] = segs[si];
+        if (!this.segTaut(a, b)) continue;
         const x0 = Math.min(a.x, b.x) - thick, x1 = Math.max(a.x, b.x) + thick;
         const y0 = Math.min(a.y, b.y) - thick, y1 = Math.max(a.y, b.y) + thick;
         this.grid.query(x0, y0, x1, y1, near);
@@ -839,6 +863,31 @@ export class World {
     }
   }
 
+  /** Periodically a surge cell falls inside the ring: whoever takes it gets a
+   *  window of free wire energy, so it is always worth contesting. */
+  private updateSurge(dt: number) {
+    if (this.surgeActive || this.over) { this.surgeT -= dt * 0.35; return; }
+    this.surgeT -= dt;
+    if (this.surgeT > 0) return;
+    this.surgeT = CFG.surgeEvery;
+    const z = this.zone;
+    const a = this.rng.angle();
+    const r = Math.max(60, (z.stage < 0 ? CFG.arenaRadius : z.r) * 0.55) * Math.sqrt(this.rng.next());
+    this.pickups.push({
+      x: z.cx + Math.cos(a) * r, y: z.cy + Math.sin(a) * r,
+      kind: "surge", mod: 0, life: CFG.surgeLife, t: 0, vy: 0,
+    });
+    this.surgeActive = true;
+    this.pushFeed("SURGE CELL DROPPED — contested", "#ffffff");
+    this.pushToast("SURGE CELL", "free wire energy to whoever takes it", "#ffffff");
+    audio.play("zone-warn", { vol: 0.6, rate: 1.3 });
+  }
+
+  surgeCell(): Pickup | null {
+    for (const p of this.pickups) if (p.kind === "surge") return p;
+    return null;
+  }
+
   /** FLASHOVER: a bot cut down by the wire detonates. */
   private flashover(x: number, y: number, sq: Squad) {
     const stacks = sq.mods.flash || 0;
@@ -866,6 +915,9 @@ export class World {
     const poly: number[] = [];
     for (const sq of this.squads) {
       if (sq.eliminated || !this.wireLive(sq) || sq.ring.length < 3) continue;
+      let taut = true;
+      for (const [a, b] of this.wireSegs(sq)) if (!this.segTaut(a, b)) { taut = false; break; }
+      if (!taut) continue;
       poly.length = 0;
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const b of sq.ring) {
@@ -910,8 +962,10 @@ export class World {
         const sa = this.wireSegs(A), sb = this.wireSegs(B);
         for (let m = 0; m < sa.length; m++) {
           const [p0, p1] = sa[m];
+          if (!this.segTaut(p0, p1)) continue;
           for (let n = 0; n < sb.length; n++) {
             const [q0, q1] = sb[n];
+            if (!this.segTaut(q0, q1)) continue;
             const hit = segIntersect(p0.x, p0.y, p1.x, p1.y, q0.x, q0.y, q1.x, q1.y);
             if (!hit) continue;
             const aPow = 1 + A.spin * 1.2 + (A.boost > 0 ? 0.6 : 0);
@@ -1035,6 +1089,7 @@ export class World {
         const segs = this.wireSegs(sq);
         for (let si = 0; si < segs.length; si++) {
           const [p0, p1] = segs[si];
+          if (!this.segTaut(p0, p1)) continue;
           const hit = segIntersect(bl.x, bl.y, nx, ny, p0.x, p0.y, p1.x, p1.y);
           if (!hit) continue;
           const cost = CFG.wireBulletCost / FORMATIONS[sq.formation].block;
@@ -1146,6 +1201,26 @@ export class World {
       this.pushToast(b.isPlayer ? "YOU ARE DOWN" : `${b.name} DOWN`, b.isPlayer ? "hold on — the band is coming" : "reboot the core", "#ff6a6a");
       if (b.isPlayer) { audio.play("player-down", { vol: 1 }); audio.duck(0.35, 1.2); this.fx.addFlash(0.4, "#ff5555"); this.hitStop = 0.22; }
     }
+    // the loop whips shut where the chassis used to be
+    if (sq.alive >= 2 && this.wireLive(sq)) {
+      const col = this.teamGlow(sq);
+      for (const m of sq.bots) {
+        if (!m.alive) continue;
+        if (dist2(m.x, m.y, b.x, b.y) > 900 * 900) continue;
+        for (let i = 0; i < 7; i++) {
+          const k = i / 6;
+          const px = b.x + (m.x - b.x) * k, py = b.y + (m.y - b.y) * k;
+          const a = Math.atan2(m.y - b.y, m.x - b.x) + Math.PI / 2;
+          this.fx.particle({
+            x: px, y: py,
+            vx: Math.cos(a) * this.rng.range(-90, 90), vy: Math.sin(a) * this.rng.range(-90, 90),
+            life: 0.22 + k * 0.12, max: 0.34, size: 12, color: col, tex: "p-spark", drag: 5, grow: -22,
+          });
+        }
+      }
+      audio.play("wire-snap", { x: b.x, y: b.y, vol: sq.isPlayer ? 0.5 : 0.2, rate: 1.35 });
+    }
+
     // drop a repair cell
     if (this.rng.chance(0.62)) {
       this.pickups.push({ x: b.x + this.rng.range(-20, 20), y: b.y + this.rng.range(-20, 20), kind: "cell", mod: 0, life: 45, t: 0, vy: 0 });
@@ -1254,7 +1329,11 @@ export class World {
       const p = this.pickups[i];
       p.t += dt;
       p.life -= dt;
-      if (p.life <= 0) { this.pickups.splice(i, 1); continue; }
+      if (p.life <= 0) {
+        if (p.kind === "surge") { this.surgeActive = false; this.pushFeed("SURGE CELL BURNED OUT", "#5c7285"); }
+        this.pickups.splice(i, 1);
+        continue;
+      }
       this.grid.query(p.x - 34, p.y - 34, p.x + 34, p.y + 34, near);
       for (const b of near) {
         if (!b.alive) continue;
@@ -1266,6 +1345,25 @@ export class World {
           this.fx.sparks(p.x, p.y, 6, "#5affc0", 130, 4);
           audio.play("pickup-cell", { x: p.x, y: p.y, vol: b.squad.isPlayer ? 0.6 : 0.22 });
           if (b.squad.isPlayer) this.fx.text(p.x, p.y - 20, "+34", "#5affc0", 15, 0.8);
+          this.pickups.splice(i, 1);
+          break;
+        } else if (p.kind === "surge") {
+          const sq = b.squad;
+          sq.surge = CFG.surgeTime;
+          sq.energy = CFG.wireEnergyMax;
+          sq.brownout = 0;
+          this.surgeActive = false;
+          this.fx.ring(p.x, p.y, 10, 190, 0.6, "#ffffff", 6);
+          psys.play(this.fx, "mod", p.x, p.y, { scale: 1.8, tint: "#ffffff" });
+          if (sq.isPlayer) {
+            this.pushToast("SURGE", `${CFG.surgeTime}s of free wire`, "#ffffff");
+            audio.play("wire-online", { vol: 1 });
+            this.fx.addFlash(0.3, "#ffffff");
+            this.fx.addShake(7);
+          } else {
+            this.pushFeed(`${sq.name} TOOK THE SURGE CELL`, "#ffd0a0");
+            audio.play("wire-online", { x: p.x, y: p.y, vol: 0.45 });
+          }
           this.pickups.splice(i, 1);
           break;
         } else {
@@ -1328,7 +1426,10 @@ export class World {
       // Bands prowl before they commit: the yard takes a minute to boil over.
       const warmup = clamp(0.14 + this.time / 260, 0.14, 1);
       const hunt = 1250 * ai.aggression * D.aggro * warmup;
+      const surge = this.surgeCell();
+      const surgeD = surge ? Math.hypot(surge.x - ax, surge.y - ay) : Infinity;
       if (outside) ai.state = AI_ZONE;
+      else if (surge && surgeD < 1500 && hpFrac > 0.45) { ai.state = AI_LOOT; ai.wanderX = surge.x; ai.wanderY = surge.y; }
       else if (hasCore && nearD > 420) ai.state = AI_RESCUE;
       else if (hpFrac < 0.42 && nearD < 800 && this.rng.chance(0.7)) ai.state = AI_RETREAT;
       else if (best && nearD < hunt) { ai.state = AI_HUNT; ai.targetSquad = best; }
@@ -1359,6 +1460,11 @@ export class World {
         const safeR = z.phase === 0 ? z.r : z.target;
         tx = z.cx - Math.cos(a) * Math.max(0, safeR * 0.62);
         ty = z.cy - Math.sin(a) * Math.max(0, safeR * 0.62);
+        break;
+      }
+      case AI_LOOT: {
+        const surge = this.surgeCell();
+        if (surge) { tx = surge.x; ty = surge.y; } else ai.state = AI_ROAM;
         break;
       }
       case AI_RESCUE: {

@@ -64,6 +64,8 @@ export interface Squad {
   mods: Record<string, number>;
   markX: number; markY: number; markT: number;
   markTarget: Bot | null;
+  /** seconds of SURGE left: free wire energy and a hotter cut */
+  surge: number;
 
   // wire ring: indices into bots of the live cycle
   ring: Bot[];
@@ -88,7 +90,7 @@ export interface Bullet {
 }
 
 export interface Pickup {
-  x: number; y: number; kind: "mod" | "cell"; mod: number; life: number; t: number; vy: number;
+  x: number; y: number; kind: "mod" | "cell" | "surge"; mod: number; life: number; t: number; vy: number;
 }
 
 export interface Pylon { x: number; y: number; r: number; kind: number; ang: number; }

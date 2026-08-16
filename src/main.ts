@@ -584,6 +584,7 @@ function drawOver(w: World) {
   if (!world) return;
   psys.play(world.fx, name, world.player.x, world.player.y, { scale });
 };
+(window as any).__wref = () => world;
 (window as any).__aimHint = () => {
   const w = world; if (!w) return null;
   const p = w.player;
