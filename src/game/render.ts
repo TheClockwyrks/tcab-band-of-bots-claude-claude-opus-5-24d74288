@@ -9,6 +9,23 @@ export interface Camera { x: number; y: number; scale: number; }
 
 let groundPattern: CanvasPattern | null = null;
 
+/** Short-lived afterimages of a whirling loop — the visual weight behind SPIN. */
+interface Trail { pts: number[]; born: number }
+const trails = new WeakMap<Squad, { list: Trail[]; last: number }>();
+const TRAIL_LIFE = 0.26;
+
+function pushTrail(sq: Squad, segs: [Bot, Bot][], t: number) {
+  let rec = trails.get(sq);
+  if (!rec) { rec = { list: [], last: 0 }; trails.set(sq, rec); }
+  if (t - rec.last < 0.028) return rec;
+  rec.last = t;
+  const pts: number[] = [];
+  for (const [a] of segs) pts.push(a.x, a.y);
+  rec.list.push({ pts, born: t });
+  while (rec.list.length > 9) rec.list.shift();
+  return rec;
+}
+
 export function drawWorld(ctx: CanvasRenderingContext2D, w: World, cam: Camera, cw: number, ch: number, t: number) {
   const s = cam.scale;
   const cx = cam.x + w.fx.shakeX / s, cy = cam.y + w.fx.shakeY / s;
@@ -233,6 +250,33 @@ function drawWires(ctx: CanvasRenderingContext2D, w: World, view: any, t: number
     const energy = sq.energy / CFG.wireEnergyMax;
     const alpha = live ? 0.42 + energy * 0.58 : 0.16;
     const power = live ? 1 : 0.3;
+
+    // whirling loops smear: draw the afterimages under the live wire
+    const whirl = Math.max(sq.spin, sq.boost > 0 ? 0.8 : 0);
+    if (live && whirl > 0.12 && segs.length >= 3) {
+      const rec = pushTrail(sq, segs, t);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round";
+      for (const tr of rec.list) {
+        const age = (t - tr.born) / TRAIL_LIFE;
+        if (age >= 1) continue;
+        ctx.globalAlpha = (1 - age) * 0.22 * whirl * alpha;
+        ctx.strokeStyle = col.main;
+        ctx.lineWidth = 7 * (1 - age * 0.5);
+        ctx.beginPath();
+        for (let i = 0; i < tr.pts.length; i += 2) {
+          if (i === 0) ctx.moveTo(tr.pts[0], tr.pts[1]);
+          else ctx.lineTo(tr.pts[i], tr.pts[i + 1]);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    } else {
+      const rec = trails.get(sq);
+      if (rec && rec.list.length) rec.list.length = 0;
+    }
 
     // The enclosed area is the thing the whole game is about — tint it so the
     // player can always read what is inside the loop.

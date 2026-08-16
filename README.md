@@ -78,19 +78,33 @@ full band wipe, with every core burned out, ends your run.
 
 ## Wire mods
 
-Wire mods are scattered around the yard from the start, and every band you wipe drops another
-one where it fell. Drive over a mod and it applies to all four of you instantly — no menu, no
-pause. Barbwire, superconductor, longwire, kinetic coil, a reflector that fires absorbed shots
-back, overspool, plating, servos, repeater, siphon. They stack, they combine, and no two runs
-build the same band.
+Fourteen wire mods are scattered around the yard from the start, and every band you wipe drops
+another one where it fell. Drive over a mod and it applies to all four of you instantly — no
+menu, no pause. Barbwire, superconductor, longwire, kinetic coil, a reflector that fires
+absorbed shots back, overspool, plating, servos, repeater, siphon, a snare field that makes the
+inside of your loop bite, flashover that detonates anything your wire kills, harmonic that wins
+wire-on-wire clashes outright, and ghostwire that brings a dead circuit back instantly and full.
+They stack, they combine, and no two runs build the same band.
+
+## PRIME bands
+
+Three of the thirty-one rival bands are **PRIME** — heavier chassis, meaner drivers, marked in
+green with a diamond. They are the hardest fight in the yard and the best payday: wipe one and
+it drops two mods at once. Whether you hunt them early or let somebody else soften them up is
+one of the real decisions in a run.
 
 ## A run
 
-Pick a threat level — **SCRAPYARD**, **LIVE WIRE** or **ARC FLASH** — and drop. Spend the
-opening minute collecting mods and reading the map: coloured blips are rival bands, and they
-pulse when they're fighting somebody. Then start picking fights you can win. As bands die the
-survivors get meaner and start hunting you, and the Collapse leaves nowhere to sit it out.
+Pick a threat level — **SCRAPYARD**, **LIVE WIRE** or **ARC FLASH** — and drop. All thirty-two
+bands fall into the yard together; the layout is rebuilt every match, so the cover you fought
+through last time will not be there. Spend the opening minute collecting mods and reading the
+map: coloured blips are rival bands, and they pulse when they're fighting somebody. Then start
+picking fights you can win. Kill fast enough and the cuts chain into DOUBLE, TRIPLE, OVERLOAD.
+As bands die the survivors get meaner and start hunting you, and the Collapse leaves nowhere to
+sit it out.
 
-Placements, kills and best runs are kept between matches and shown on the title screen.
+The end of a run shows your placement, your kills, your best chain, and the standings for the
+whole yard. Placements, wins and best runs are kept between matches and shown on the title
+screen.
 
 Headphones recommended.
