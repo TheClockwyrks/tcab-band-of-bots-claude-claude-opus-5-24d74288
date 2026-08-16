@@ -78,6 +78,8 @@ export const CFG = {
     { r: 40, hold: 1219, shrink: 10, dps: 75 },
   ],
   zonePrep: 12,
+  introTime: 3.0,
+  dropFall: 1.15,
 
   bulletLodRange: 2100,
   lodHitChance: 0.14,

@@ -87,8 +87,7 @@ function startRun() {
   bloomProbe = 0;
   audio.resume();
   audio.playMusic("battle", 2.0);
-  world.pushToast("DROP COMPLETE", "32 bands are live", "#5fe6ff");
-  world.pushFeed("3 PRIME BANDS IN THE YARD — heavier, and worth two mods", "#7fffd8");
+
 }
 
 /* ------------------------------------------------------------------- loop */
@@ -158,6 +157,7 @@ function updatePlay(dt: number) {
   if (input.hit("Escape")) { state = "pause"; audio.play("ui-select", { vol: 0.6 }); drawPause(); return; }
   showMap = input.down("Tab");
 
+  if (w.intro > 0 && (input.anyHit() || input.mouse.rightPressed)) w.intro = Math.min(w.intro, 0.35);
   const cmd = readCmd(dt, w);
   let slow = 1;
   if (w.hitStop > 0) { w.hitStop -= dt; slow = 0.2; }
@@ -235,8 +235,12 @@ function updateCamera(dt: number, w: World) {
   cam.y = approach(cam.y, ty, 7, dt);
   const spread = Math.max(f.a, f.b) * sq.radius;
   const base = Math.min(cw / 1520, ch / 860);
-  const zoom = clamp(1.06 - (spread - 120) / 900, 0.66, 1.1);
-  cam.scale = approach(cam.scale, base * zoom, 4, dt);
+  let zoom = clamp(1.06 - (spread - 120) / 900, 0.66, 1.1);
+  if (w.intro > 0) {
+    const k = clamp(w.intro / CFG.introTime, 0, 1);
+    zoom *= 0.52 + 0.48 * (1 - k * k);
+  }
+  cam.scale = approach(cam.scale, base * zoom, w.intro > 0 ? 2.4 : 4, dt);
 }
 
 function render(w: World) {

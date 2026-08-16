@@ -327,6 +327,7 @@ function drawBots(ctx: CanvasRenderingContext2D, w: World, view: any, t: number)
     const key = lead ? `bot-lead-${col.key}` : `bot-${col.key}`;
     const im = img(key) || img("bot-lead-player");
     if (!im) continue;
+    if (b.drop > 0) { drawFalling(ctx, b, col, lead, t); continue; }
     const size = (lead ? 54 : 47) * (1 + (b.spawnT > 0 ? (1 - b.spawnT / 0.8) * 0 + b.spawnT * 0.4 : 0));
 
     ctx.save();
@@ -448,6 +449,44 @@ function drawBandLabels(ctx: CanvasRenderingContext2D, w: World, view: any, t: n
     ctx.globalAlpha = 1;
   }
   ctx.textAlign = "left";
+}
+
+/** A bot still falling into the yard: landing marker, long shadow, thruster plume. */
+function drawFalling(ctx: CanvasRenderingContext2D, b: Bot, col: typeof TEAM_COLORS[number], lead: boolean, t: number) {
+  const k = b.drop;
+  const key = lead ? `bot-lead-${col.key}` : `bot-${col.key}`;
+  const im = img(key);
+  if (!im) return;
+  const lift = 760 * Math.pow(k, 1.7);
+  const size = (lead ? 54 : 47) * (1 + 1.15 * k);
+  // landing marker
+  ctx.strokeStyle = col.main;
+  ctx.globalAlpha = 0.35 + (1 - k) * 0.4;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(b.x, b.y, 26 + 70 * k, 0, TAU); ctx.stroke();
+  ctx.setLineDash([9, 9]);
+  ctx.lineDashOffset = -t * 30;
+  ctx.beginPath(); ctx.arc(b.x, b.y, 20 + 44 * k, 0, TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 0.35 * (1 - k);
+  ctx.fillStyle = "#02040a";
+  ctx.beginPath(); ctx.ellipse(b.x, b.y + 6, 16, 12, 0, 0, TAU); ctx.fill();
+  ctx.globalAlpha = 1;
+  // thruster plume beneath the falling chassis
+  const g = img("p-glow");
+  if (g) {
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.55;
+    const ps = 46 + 30 * k;
+    ctx.drawImage(recolor(g, col.glow), b.x - ps / 2, b.y - lift + size * 0.30 - ps / 2, ps, ps * 1.5);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+  }
+  ctx.save();
+  ctx.translate(b.x, b.y - lift);
+  ctx.rotate(b.ang + Math.PI / 2);
+  ctx.drawImage(im, -size / 2, -size / 2, size, size);
+  ctx.restore();
 }
 
 function drawBullets(ctx: CanvasRenderingContext2D, w: World, view: any) {

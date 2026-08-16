@@ -25,6 +25,9 @@ export interface Bot {
   snared: number;
   snaredBy: number;
   spawnT: number;
+  /** 1 while still falling into the yard, 0 once landed */
+  drop: number;
+  dropDelay: number;
   /** cached desired position for formation slots */
   sx: number; sy: number;
 }
@@ -95,6 +98,6 @@ export function makeBot(id: number, squad: Squad, slot: number, name: string, x:
     id, squad, slot, name, x, y, vx: 0, vy: 0, ang: 0,
     hp: CFG.botHp, maxHp: CFG.botHp, alive: true, coreTimer: 0, reboot: 0,
     fireCd: Math.random() * 1.5, target: null, hitFlash: 0, muzzle: 0, lastHurt: 99,
-    kills: 0, isPlayer: false, wobble: Math.random() * 10, snared: 0, snaredBy: -1, spawnT: 0, sx: x, sy: y,
+    kills: 0, isPlayer: false, wobble: Math.random() * 10, snared: 0, snaredBy: -1, spawnT: 0, drop: 1, dropDelay: 0, sx: x, sy: y,
   };
 }

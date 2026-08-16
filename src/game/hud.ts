@@ -55,7 +55,24 @@ export function drawHud(ctx: CanvasRenderingContext2D, w: World, cw: number, ch:
   drawMinimap(ctx, w, cw, ch, t);
   if (showMap) drawFullMap(ctx, w, cw, ch, t);
   if (!w.player.alive && w.player.coreTimer > 0) drawDownState(ctx, w, cw, ch, t);
+  if (w.intro > 0) drawIntro(ctx, w, cw, ch);
   drawReticle(ctx, w, mouse, t);
+}
+
+/** Title card over the drop. */
+function drawIntro(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: number) {
+  const k = clamp(w.intro / CFG.introTime, 0, 1);
+  const a = clamp(Math.min(k * 3.2, (1 - k) * 4.5 + 0.15), 0, 1);
+  ctx.globalAlpha = a * 0.55;
+  ctx.fillStyle = "#03060c";
+  ctx.fillRect(0, ch * 0.5 - 92, cw, 176);
+  ctx.globalAlpha = a;
+  text(ctx, "SALVAGE SECTOR NINE", cw / 2, ch * 0.5 - 34, 38, "#a7f4ff", "center", 700, 12);
+  text(ctx, "32 BANDS DROPPING · 128 CHASSIS LIVE", cw / 2, ch * 0.5 + 4, 16, "#7fb3c8", "center", 600, 5);
+  text(ctx, "THE COLLAPSE BEGINS IN " + Math.ceil(CFG.zonePrep) + " SECONDS", cw / 2, ch * 0.5 + 34, 13, "#ff9a5c", "center", 700, 4);
+  ctx.globalAlpha = a * 0.6;
+  text(ctx, "any key to skip", cw / 2, ch * 0.5 + 66, 12, "#4f6c7e", "center", 600, 3);
+  ctx.globalAlpha = 1;
 }
 
 function drawVignette(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: number, t: number) {

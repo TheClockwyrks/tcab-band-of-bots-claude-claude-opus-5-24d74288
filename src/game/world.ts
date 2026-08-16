@@ -70,6 +70,7 @@ export class World {
   killsThisRun = 0;
   layout = 0;
   hitStop = 0;
+  intro = CFG.introTime;
   private tipsFired = new Set<string>();
   dmgStat: Record<string, number> = { wire: 0, bullet: 0, lod: 0, cinch: 0, zone: 0 };
 
@@ -176,6 +177,7 @@ export class World {
         const name = s === 0 ? (i === 0 ? "YOU" : ALLY_NAMES[i - 1]) : `${sq.name}-${i + 1}`;
         const b = makeBot(this.bots.length, sq, i, name, cx + Math.cos(ba) * 90, cy + Math.sin(ba) * 90);
         b.isPlayer = s === 0 && i === 0;
+        b.dropDelay = s === 0 ? 0.5 + i * 0.22 : this.rng.range(0.1, 1.5);
         sq.bots.push(b);
         this.bots.push(b);
       }
@@ -217,6 +219,7 @@ export class World {
   /* ------------------------------------------------------------------- step */
 
   step(dt: number, cmd: PlayerCmd) {
+    if (this.intro > 0) { this.stepIntro(dt); return; }
     this.time += dt;
     this.updateZone(dt);
 
@@ -250,6 +253,45 @@ export class World {
     this.updateFeed(dt);
     this.computeThreat();
     this.updateTips();
+  }
+
+  /** The drop: bands fall into the yard before anything is allowed to shoot. */
+  private stepIntro(dt: number) {
+    this.intro -= dt;
+    const elapsed = CFG.introTime - this.intro;
+    for (const b of this.bots) {
+      if (b.drop <= 0) continue;
+      if (elapsed < b.dropDelay) continue;
+      b.drop = Math.max(0, b.drop - dt / CFG.dropFall);
+      b.ang = b.squad.aimAng;
+      if (b.drop <= 0) {
+        this.fx.ring(b.x, b.y, 6, 78, 0.4, this.teamGlow(b.squad), 4);
+        this.fx.sparks(b.x, b.y, 9, this.teamGlow(b.squad), 200, 6);
+        this.fx.decal(b.x, b.y, 62, "decal-scorch", 8);
+        for (let i = 0; i < 5; i++) {
+          const a = this.rng.angle();
+          this.fx.particle({
+            x: b.x, y: b.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130,
+            life: 0.5, max: 0.5, size: 20, color: "#4a5c72", tex: "p-smoke", grow: 30, add: false, fade: 0.6,
+          });
+        }
+        audio.play("boost", { x: b.x, y: b.y, vol: b.squad.isPlayer ? 0.6 : 0.2, rate: 0.8 });
+        if (b.isPlayer) this.fx.addShake(7);
+        if (b.squad.isPlayer && b.slot === CFG.squadSize - 1) {
+          audio.play("wire-online", { vol: 0.95 });
+          this.fx.addFlash(0.22, "#a7f4ff");
+        }
+      }
+    }
+    for (const sq of this.squads) this.buildRing(sq);
+    this.fx.update(dt);
+    this.updateFeed(dt);
+    if (this.intro <= 0) {
+      this.intro = 0;
+      for (const b of this.bots) b.drop = 0;
+      this.pushToast("CIRCUIT LIVE", "32 bands in the yard", "#5fe6ff");
+      this.pushFeed("3 PRIME BANDS DROPPED — heavier, and worth two mods", "#7fffd8");
+    }
   }
 
   /* ------------------------------------------------------------------- zone */
@@ -723,7 +765,7 @@ export class World {
 
   private buildRing(sq: Squad) {
     sq.ring.length = 0;
-    for (const b of sq.bots) if (b.alive) sq.ring.push(b);
+    for (const b of sq.bots) if (b.alive && b.drop <= 0) sq.ring.push(b);
     if (sq.ring.length < 3) return;
     // Order the loop by angle about its own centre so the wire polygon never
     // folds into a bow-tie when bots are shoved out of formation.
