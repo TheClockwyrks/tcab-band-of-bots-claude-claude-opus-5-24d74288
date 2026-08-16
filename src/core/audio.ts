@@ -105,6 +105,37 @@ export class Audio {
 
   fadeOutAll(fade = 0.6) { this.musicName = ""; this.stopMusic(fade); }
 
+  /** A continuously looping layer (the wire whirl), gain-controlled per frame. */
+  private loops: Record<string, { src: AudioBufferSourceNode; gain: GainNode }> = {};
+  loop(name: string, amount: number, rate = 1) {
+    const ctx = this.ctx;
+    const buf = audioBuffers[name];
+    if (!ctx || !buf) return;
+    let l = this.loops[name];
+    if (!l) {
+      if (amount <= 0.001) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g); g.connect(this.sfxBus);
+      try { src.start(); } catch { return; }
+      l = { src, gain: g };
+      this.loops[name] = l;
+    }
+    l.src.playbackRate.value = rate;
+    l.gain.gain.setTargetAtTime(clamp(amount, 0, 1), ctx.currentTime, 0.05);
+  }
+
+  stopLoops() {
+    for (const k of Object.keys(this.loops)) {
+      const l = this.loops[k];
+      try { l.gain.gain.cancelScheduledValues(this.ctx!.currentTime); l.gain.gain.value = 0; l.src.stop(); } catch { /* already gone */ }
+      delete this.loops[k];
+    }
+  }
+
   /** Momentarily push the music down so a big hit reads. */
   duck(amount = 0.45, hold = 0.35) {
     if (!this.ctx || !this.musicBus) return;

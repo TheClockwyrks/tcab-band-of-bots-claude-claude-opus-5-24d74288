@@ -162,6 +162,25 @@ sfx("spin-loop", 260, (a) => {
   a.filter("n", { type: "bandpass", cutoff: 2400, q: 4 });
 });
 
+/* ---- seamless loop layers: constant amplitude, whole numbers of cycles ---- */
+
+sfx("spin-hum", 500, (a) => {
+  a.voice("w", "saw", { freq: 220.5, dur: 500, gain: -13 });
+  a.vib("w", 22, 55);
+  a.filter("w", { type: "bandpass", cutoff: 1500, q: 3 });
+  a.voice("n", "noise", { dur: 500, gain: -20 });
+  a.filter("n", { type: "bandpass", cutoff: 2600, q: 5 });
+  a.voice("sub", "square", { freq: 110.25, dur: 500, gain: -22 });
+  a.filter("sub", { type: "lowpass", cutoff: 700 });
+});
+
+sfx("wire-hum", 500, (a) => {
+  a.voice("h", "triangle", { freq: 110.25, dur: 500, gain: -20 });
+  a.voice("h2", "sine", { freq: 220.5, dur: 500, gain: -25 });
+  a.vib("h2", 4, 12);
+  a.filter("h", { type: "lowpass", cutoff: 1400 });
+});
+
 /* -------------------------------------------------------------- movement */
 
 sfx("boost", 420, (a) => {

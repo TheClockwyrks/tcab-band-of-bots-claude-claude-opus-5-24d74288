@@ -503,7 +503,7 @@ export class World {
       // whirl rate falls off as the band widens: tight bands are the blender.
       const rate = Math.min(CFG.spinRateMax, CFG.spinTangential / Math.max(50, this.effRadius(sq)));
       sq.spinPhase += rate * sq.spin * dt;
-      if (sq.isPlayer && this.rng.chance(dt * 12)) audio.play("spin-loop", { vol: 0.25, rate: 0.9 + this.rng.range(0, 0.25), throttle: 0.07 });
+
     }
     if (sq.energy <= 0 && sq.brownout <= 0) {
       sq.brownout = CFG.brownoutTime * (sq.mods.ghost ? 0.45 : 1);
@@ -519,6 +519,9 @@ export class World {
       }
     }
     if (sq.isPlayer) {
+      // the whirl is a held layer, not a stutter of one-shots
+      audio.loop("spin-hum", sq.spin * 0.5, 0.85 + sq.spin * 0.55);
+      audio.loop("wire-hum", this.wireLive(sq) ? 0.10 + 0.16 * (sq.energy / CFG.wireEnergyMax) : 0, 1);
       if (sq.energy < 22 && sq.brownout <= 0) {
         this.lowEnergyWarn -= dt;
         if (this.lowEnergyWarn <= 0) { this.lowEnergyWarn = 0.55; audio.play("low-energy", { vol: 0.35 }); }
@@ -823,7 +826,7 @@ export class World {
           }
           if (this.rng.chance(dt * 26)) {
             this.fx.wireCut(info.cx, info.cy, this.teamGlow(sq));
-            audio.play("wire-cut", { x: info.cx, y: info.cy, vol: 0.26, rate: 0.9 + this.rng.range(0, 0.35), throttle: 0.075 });
+            audio.play("wire-cut", { x: info.cx, y: info.cy, vol: 0.22, rate: 0.9 + this.rng.range(0, 0.35), throttle: 0.075 });
           }
         }
       }
@@ -990,7 +993,7 @@ export class World {
     }
     this.spawnBullet(b.x + Math.cos(a) * 18, b.y + Math.sin(a) * 18, a, dmg, sq);
     audio.play(sq.isPlayer ? "shot-ally" : "shot-enemy", {
-      x: b.x, y: b.y, vol: sq.isPlayer ? 0.30 : 0.23, rate: 0.92 + this.rng.range(0, 0.16), throttle: 0.055,
+      x: b.x, y: b.y, vol: sq.isPlayer ? 0.30 : 0.185, rate: 0.92 + this.rng.range(0, 0.16), throttle: 0.055,
     });
     this.fx.particle({
       x: b.x + Math.cos(a) * 20, y: b.y + Math.sin(a) * 20, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60,
@@ -1070,7 +1073,7 @@ export class World {
         this.dmgStat.bullet += bl.dmg;
         this.damage(hitBot, bl.dmg, this.squads[bl.squad]);
         this.fx.impact(hitBot.x, hitBot.y, this.teamGlow(this.squads[bl.squad]));
-        audio.play("hit", { x: hitBot.x, y: hitBot.y, vol: 0.35, rate: 0.9 + this.rng.range(0, 0.3), throttle: 0.04 });
+        audio.play("hit", { x: hitBot.x, y: hitBot.y, vol: 0.28, rate: 0.9 + this.rng.range(0, 0.3), throttle: 0.04 });
         bl.active = false;
         continue;
       }

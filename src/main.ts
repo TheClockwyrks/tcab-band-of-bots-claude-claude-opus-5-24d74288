@@ -80,6 +80,7 @@ async function boot() {
 /* ------------------------------------------------------------- game setup */
 
 function startRun() {
+  audio.stopLoops();
   world = new World((Math.random() * 1e9) | 0, difficulty);
   const p = world.player;
   cam.x = p.x; cam.y = p.y; cam.scale = 1;
@@ -155,7 +156,7 @@ function updateHelp(dt: number) {
 
 function updatePlay(dt: number) {
   const w = world!;
-  if (input.hit("Escape")) { state = "pause"; audio.play("ui-select", { vol: 0.6 }); drawPause(); return; }
+  if (input.hit("Escape")) { state = "pause"; audio.stopLoops(); audio.play("ui-select", { vol: 0.6 }); drawPause(); return; }
   showMap = input.down("Tab");
 
   if (w.intro > 0 && (input.anyHit() || input.mouse.rightPressed)) w.intro = Math.min(w.intro, 0.35);
