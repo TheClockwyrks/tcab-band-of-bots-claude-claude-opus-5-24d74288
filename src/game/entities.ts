@@ -69,6 +69,8 @@ export interface Squad {
 
   // wire ring: indices into bots of the live cycle
   ring: Bot[];
+  /** cached loop segments, rebuilt once per step */
+  segs: [Bot, Bot][];
   wireHot: number[];   // per-segment heat for rendering
 
   // ai

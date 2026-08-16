@@ -188,7 +188,7 @@ export class World {
         energyDelay: 0, brownout: 0, spin: 0, spinPhase: this.rng.angle(),
         cinchState: 0, cinchT: 0, cinchCharge: s === 0 ? 0 : 40, cinchScale: 1,
         boost: 0, boostCd: 0, mods: {}, markX: 0, markY: 0, markT: 0, markTarget: null, surge: 0,
-        ring: [], wireHot: [0, 0, 0, 0],
+        ring: [], segs: [], wireHot: [0, 0, 0, 0],
         ai: {
           state: AI_ROAM, think: this.rng.range(0, 1.2), targetSquad: null,
           wanderX: cx, wanderY: cy, aggression: this.rng.range(0.7, 1.35),
@@ -266,7 +266,7 @@ export class World {
     for (const b of this.bots) if (b.alive) this.moveBot(b, dt);
     this.separate(dt);
 
-    for (const sq of this.squads) if (!sq.eliminated) this.buildRing(sq);
+    for (const sq of this.squads) if (!sq.eliminated) { this.buildRing(sq); this.buildSegs(sq); }
 
     this.wireVsBots(dt);
     this.loopInteriors(dt);
@@ -306,7 +306,7 @@ export class World {
         }
       }
     }
-    for (const sq of this.squads) this.buildRing(sq);
+    for (const sq of this.squads) { this.buildRing(sq); this.buildSegs(sq); }
     this.fx.update(dt);
     this.updateFeed(dt);
     if (this.intro <= 0) {
@@ -817,6 +817,15 @@ export class World {
     sq.ring.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
   }
 
+  /** Rebuild the cached segment list; every consumer this step reuses it. */
+  private buildSegs(sq: Squad) {
+    const r = sq.ring;
+    sq.segs.length = 0;
+    if (r.length < 2) return;
+    if (r.length === 2) { sq.segs.push([r[0], r[1]]); return; }
+    for (let i = 0; i < r.length; i++) sq.segs.push([r[i], r[(i + 1) % r.length]]);
+  }
+
   wireLive(sq: Squad) { return sq.brownout <= 0 && sq.energy > 0 && sq.ring.length >= 2; }
 
   /** A filament stretched past its limit goes slack: no cut, no block. */
@@ -824,14 +833,7 @@ export class World {
     return dist2(a.x, a.y, b.x, b.y) <= CFG.wireMaxLen * CFG.wireMaxLen;
   }
 
-  wireSegs(sq: Squad): [Bot, Bot][] {
-    const r = sq.ring;
-    const out: [Bot, Bot][] = [];
-    if (r.length < 2) return out;
-    if (r.length === 2) { out.push([r[0], r[1]]); return out; }
-    for (let i = 0; i < r.length; i++) out.push([r[i], r[(i + 1) % r.length]]);
-    return out;
-  }
+  wireSegs(sq: Squad): [Bot, Bot][] { return sq.segs; }
 
   private wireVsBots(dt: number) {
     const near: Bot[] = this.scratch;
