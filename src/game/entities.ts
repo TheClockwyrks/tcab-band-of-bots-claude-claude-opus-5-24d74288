@@ -93,6 +93,8 @@ export interface Pickup {
   x: number; y: number; kind: "mod" | "cell" | "surge"; mod: number; life: number; t: number; vy: number;
 }
 
+export interface GroundDecal { x: number; y: number; rot: number; size: number; tex: string; alpha: number; }
+
 export interface Pylon { x: number; y: number; r: number; kind: number; ang: number; }
 
 export function makeBot(id: number, squad: Squad, slot: number, name: string, x: number, y: number): Bot {

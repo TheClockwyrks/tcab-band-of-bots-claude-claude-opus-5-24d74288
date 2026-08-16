@@ -242,6 +242,48 @@ canvas("decal-scorch", 128, 128, (d) => {
     d.circ(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50, 3, "#00000055");
   }
 });
+/* ---- large ground decals: the yard needs history under the fighting ---- */
+canvas("decal-pad", 256, 256, (d) => {
+  d.ring(128, 128, 118, "#1b2a3aaa");
+  d.ring(128, 128, 116, "#16232f88");
+  d.ring(128, 128, 96, "#243546aa");
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    d.thick(128 + Math.cos(a) * 100, 128 + Math.sin(a) * 100, 128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118, 7, "#2c4055aa");
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    d.thick(128 + Math.cos(a) * 40, 128 + Math.sin(a) * 40, 128 + Math.cos(a) * 80, 128 + Math.sin(a) * 80, 10, "#28394caa");
+  }
+  d.ring(128, 128, 34, "#324a60aa");
+  d.circ(128, 128, 12, "#1c2a38aa");
+});
+
+canvas("decal-chevron", 256, 256, (d) => {
+  for (let i = 0; i < 5; i++) {
+    const y = 42 + i * 40;
+    d.thick(30, y, 128, y - 26, 12, i % 2 ? "#3a3320aa" : "#22303faa");
+    d.thick(128, y - 26, 226, y, 12, i % 2 ? "#3a3320aa" : "#22303faa");
+  }
+});
+
+canvas("decal-stain", 256, 256, (d) => {
+  d.blob(128, 128, 108, "#000000", 14, 9);
+  d.blob(88, 96, 54, "#000000", 10, 8);
+  d.blob(170, 152, 46, "#000000", 10, 8);
+  d.blob(120, 180, 38, "#0a1a22", 8, 10);
+});
+
+canvas("decal-grate", 256, 256, (d) => {
+  d.rect(24, 24, 208, 208, "#0f1a24aa");
+  for (let i = 0; i < 9; i++) {
+    d.rect(34, 34 + i * 22, 188, 9, "#1b2a38aa");
+  }
+  d.srect(24, 24, 208, 208, "#2b3f52aa");
+  d.srect(28, 28, 200, 200, "#16222eaa");
+  for (const [x, y] of [[34, 34], [214, 34], [34, 214], [214, 214]]) d.circ(x, y, 5, "#28394caa");
+});
+
 canvas("bullet", 48, 16, (d) => {
   d.blob(30, 8, 8, "#ffffff", 8, 26);
   d.thick(6, 8, 42, 8, 3, "#ffffffbb");

@@ -272,7 +272,7 @@ function drawFeed(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: numbe
 function drawToasts(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: number, t: number) {
   for (let i = 0; i < w.toasts.length; i++) {
     const to = w.toasts[i];
-    const a = clamp(Math.min(to.t * 6, (3.4 - to.t) * 2), 0, 1);
+    const a = clamp(Math.min(to.t * 6, (2.9 - to.t) * 2.4), 0, 1);
     const yy = 138 + i * 48 - (1 - a) * 8;
     ctx.globalAlpha = a;
     const wdt = 320;

@@ -35,6 +35,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, w: World, cam: Camera, 
   const view = { x0: cx - halfW - 90, y0: cy - halfH - 90, x1: cx + halfW + 90, y1: cy + halfH + 90 };
 
   drawGround(ctx, view, t);
+  drawGroundDecals(ctx, w, view);
   drawArena(ctx, view, t);
   w.fx.drawWorld(ctx, view);
   drawPylons(ctx, w, view);
@@ -82,6 +83,22 @@ function drawGround(ctx: CanvasRenderingContext2D, view: any, t: number) {
     ctx.moveTo(x, view.y0); ctx.lineTo(x - h, view.y1);
   }
   ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawGroundDecals(ctx: CanvasRenderingContext2D, w: World, view: any) {
+  for (const d of w.ground) {
+    const h = d.size / 2;
+    if (d.x + h < view.x0 || d.x - h > view.x1 || d.y + h < view.y0 || d.y - h > view.y1) continue;
+    const im = img(d.tex);
+    if (!im) continue;
+    ctx.globalAlpha = d.alpha;
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    if (d.rot) ctx.rotate(d.rot);
+    ctx.drawImage(im, -h, -h, d.size, d.size);
+    ctx.restore();
+  }
   ctx.globalAlpha = 1;
 }
 

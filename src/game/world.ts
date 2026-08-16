@@ -1,5 +1,5 @@
 import { CFG, FORMATIONS, FormationId, MODS, SQUAD_NAMES, PRIME_NAMES, ALLY_NAMES, DIFFICULTIES, HEAVY_SLOT, HEAVY_HP, HEAVY_SPEED } from "./config";
-import { Bot, Bullet, Pickup, Pylon, Squad, makeBot } from "./entities";
+import { Bot, Bullet, GroundDecal, Pickup, Pylon, Squad, makeBot } from "./entities";
 import { Rng } from "../core/rng";
 import { TAU, clamp, approach, angleLerp, segPointInfo, segIntersect, pointInPoly, dist2 } from "../core/math";
 import { Fx } from "./fx";
@@ -56,6 +56,7 @@ export class World {
   bullets: Bullet[] = [];
   pickups: Pickup[] = [];
   pylons: Pylon[] = [];
+  ground: GroundDecal[] = [];
   grid = new Grid(180);
   time = 0;
   over = false;
@@ -139,6 +140,20 @@ export class World {
         }
       }
     }
+    // Painted ground: pads, chevrons, stains — the yard has been used before.
+    const decalTex = ["decal-pad", "decal-chevron", "decal-stain", "decal-grate"];
+    for (let i = 0; i < 54; i++) {
+      const a = this.rng.angle();
+      const d = Math.sqrt(this.rng.next()) * (R - 240);
+      const tex = decalTex[this.rng.int(0, decalTex.length - 1)];
+      this.ground.push({
+        x: Math.cos(a) * d, y: Math.sin(a) * d,
+        rot: tex === "decal-pad" ? this.rng.angle() : this.rng.int(0, 3) * Math.PI / 2,
+        size: tex === "decal-stain" ? this.rng.range(180, 420) : this.rng.range(260, 520),
+        tex, alpha: this.rng.range(0.28, 0.52),
+      });
+    }
+
     // A ring of taller monoliths near the middle so the endgame has cover.
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU + 0.3;
@@ -1543,7 +1558,7 @@ export class World {
   }
   pushToast(text: string, sub: string, color: string, icon?: string) {
     this.toasts.unshift({ text, sub, t: 0, color, icon });
-    if (this.toasts.length > 4) this.toasts.pop();
+    if (this.toasts.length > 3) this.toasts.pop();
   }
   private updateFeed(dt: number) {
     for (let i = this.feed.length - 1; i >= 0; i--) {
@@ -1552,7 +1567,7 @@ export class World {
     }
     for (let i = this.toasts.length - 1; i >= 0; i--) {
       this.toasts[i].t += dt;
-      if (this.toasts[i].t > 3.4) this.toasts.splice(i, 1);
+      if (this.toasts[i].t > 2.9) this.toasts.splice(i, 1);
     }
   }
 
