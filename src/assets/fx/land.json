@@ -1,0 +1,134 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 256,
+    "height": 256
+  },
+  "durationMs": 900,
+  "fps": 60,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "dust",
+      "shape": "disc",
+      "position": [
+        128.0,
+        128.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 22.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 18,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 620.0,
+      "lifetimeSpread": 200.0,
+      "speed": 190.0,
+      "speedSpread": 90.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 29,
+      "forces": {
+        "drag": 2.9,
+        "turbulence": {
+          "amplitude": 22.0,
+          "scale": 0.02
+        }
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 16.0,
+          "to": 56.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.6,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#7b8ea6",
+            "at": 0.0
+          },
+          {
+            "color": "#2a3441",
+            "at": 0.0
+          }
+        ],
+        "sprite": "smoke"
+      }
+    },
+    {
+      "name": "flare",
+      "shape": "point",
+      "position": [
+        128.0,
+        128.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 1,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 340.0,
+      "lifetimeSpread": 0.0,
+      "speed": 6.0,
+      "speedSpread": 0.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 31,
+      "forces": {},
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 26.0,
+          "to": 120.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.9,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffff",
+            "at": 0.0
+          },
+          {
+            "color": "#7fdcff",
+            "at": 0.0
+          }
+        ],
+        "sprite": "glow"
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

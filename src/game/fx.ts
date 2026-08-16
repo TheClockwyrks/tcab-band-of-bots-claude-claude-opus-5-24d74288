@@ -7,6 +7,15 @@ interface Particle {
   life: number; max: number; size: number; grow: number;
   rot: number; spin: number; drag: number; tex: string; color: string;
   fade: number; add: boolean;
+  /* authored-system extras (all optional in practice, defaulted on spawn) */
+  delay: number;
+  ox: number; oy: number;
+  size0: number; size1: number; sizeFn: ((t: number) => number) | null;
+  op0: number; op1: number; opFn: ((t: number) => number) | null;
+  lut: string[] | null;
+  gx: number; gy: number; radial: number; vortex: number;
+  turbA: number; turbS: number; windX: number; windY: number;
+  stretch: number;
 }
 
 interface Anim {
@@ -38,7 +47,8 @@ export class Fx {
   flash = 0;
   flashColor = "#ffffff";
   chroma = 0;
-  private maxParts = 1400;
+  private maxParts = 1700;
+  private clock = 0;
 
   clear() {
     this.parts.length = 0; this.anims.length = 0; this.rings.length = 0;
@@ -50,10 +60,18 @@ export class Fx {
   addFlash(a: number, color = "#ffffff") { if (a > this.flash) { this.flash = a; this.flashColor = color; } }
 
   particle(p: Partial<Particle> & { x: number; y: number }) {
+    this.spawn(p);
+  }
+
+  spawn(p: Partial<Particle> & { x: number; y: number }) {
     if (this.parts.length >= this.maxParts) this.parts.shift();
     this.parts.push({
       vx: 0, vy: 0, life: 0.6, max: 0.6, size: 6, grow: 0, rot: rng.angle(), spin: 0,
-      drag: 2.4, tex: "p-spark", color: "#ffffff", fade: 1, add: true, ...p,
+      drag: 2.4, tex: "p-spark", color: "#ffffff", fade: 1, add: true,
+      delay: 0, ox: p.x, oy: p.y,
+      size0: 0, size1: 0, sizeFn: null, op0: 1, op1: 0, opFn: null, lut: null,
+      gx: 0, gy: 0, radial: 0, vortex: 0, turbA: 0, turbS: 0, windX: 0, windY: 0, stretch: 0,
+      ...p,
     } as Particle);
   }
 
@@ -122,14 +140,37 @@ export class Fx {
   }
 
   update(dt: number) {
+    this.clock += dt;
     for (let i = this.parts.length - 1; i >= 0; i--) {
       const p = this.parts[i];
+      if (p.delay > 0) { p.delay -= dt; continue; }
       p.life -= dt;
       if (p.life <= 0) { this.parts.splice(i, 1); continue; }
+      if (p.gx || p.gy) { p.vx += p.gx * dt; p.vy += p.gy * dt; }
+      if (p.radial) {
+        const dx = p.x - p.ox, dy = p.y - p.oy;
+        const l = Math.hypot(dx, dy) || 1;
+        p.vx += (dx / l) * p.radial * dt;
+        p.vy += (dy / l) * p.radial * dt;
+      }
+      if (p.vortex) {
+        const dx = p.x - p.ox, dy = p.y - p.oy;
+        const l = Math.hypot(dx, dy) || 1;
+        p.vx += (-dy / l) * p.vortex * dt;
+        p.vy += (dx / l) * p.vortex * dt;
+      }
+      if (p.turbA) {
+        p.vx += Math.sin(p.y * p.turbS + this.clock * 2.1) * p.turbA * dt;
+        p.vy += Math.cos(p.x * p.turbS - this.clock * 1.7) * p.turbA * dt;
+      }
+      if (p.windX || p.windY) { p.vx += p.windX * dt; p.vy += p.windY * dt; }
       const d = Math.exp(-p.drag * dt);
       p.vx *= d; p.vy *= d;
       p.x += p.vx * dt; p.y += p.vy * dt;
-      p.size = Math.max(0.4, p.size + p.grow * dt);
+      const k = 1 - p.life / p.max;
+      if (p.sizeFn) p.size = Math.max(0.4, p.size0 + (p.size1 - p.size0) * p.sizeFn(k));
+      else p.size = Math.max(0.4, p.size + p.grow * dt);
+      if (p.lut) p.color = p.lut[Math.min(p.lut.length - 1, (k * p.lut.length) | 0)];
       p.rot += p.spin * dt;
     }
     for (let i = this.anims.length - 1; i >= 0; i--) {
@@ -175,18 +216,25 @@ export class Fx {
   drawFront(ctx: CanvasRenderingContext2D, view: { x0: number; y0: number; x1: number; y1: number }) {
     ctx.globalCompositeOperation = "lighter";
     for (const p of this.parts) {
+      if (p.delay > 0) continue;
       if (p.x < view.x0 || p.x > view.x1 || p.y < view.y0 || p.y > view.y1) continue;
       const im = img(p.tex); if (!im) continue;
-      const k = Math.max(0, p.life / p.max);
+      const k = 1 - p.life / p.max;
+      const alpha = p.opFn ? p.op0 + (p.op1 - p.op0) * p.opFn(k) : (1 - k) * p.fade;
+      if (alpha <= 0.004) continue;
       if (!p.add) ctx.globalCompositeOperation = "source-over";
-      ctx.globalAlpha = Math.min(1, k * p.fade);
+      ctx.globalAlpha = Math.min(1, alpha);
       ctx.save();
       ctx.translate(p.x, p.y);
-      if (p.rot) ctx.rotate(p.rot);
       const s = p.size;
+      if (p.stretch > 0) {
+        const sp = Math.hypot(p.vx, p.vy);
+        ctx.rotate(Math.atan2(p.vy, p.vx));
+        const st = 1 + (p.stretch - 1) * Math.min(1, sp / 320);
+        ctx.scale(Math.max(0.4, st), 1);
+      } else if (p.rot) ctx.rotate(p.rot);
       if (p.color !== "#ffffff") {
-        const t = tint(im, p.color);
-        ctx.drawImage(t, -s / 2, -s / 2, s, s);
+        ctx.drawImage(tint(im, p.color), -s / 2, -s / 2, s, s);
       } else ctx.drawImage(im, -s / 2, -s / 2, s, s);
       ctx.restore();
       if (!p.add) ctx.globalCompositeOperation = "lighter";

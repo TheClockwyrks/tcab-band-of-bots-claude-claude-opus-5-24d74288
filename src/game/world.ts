@@ -3,6 +3,7 @@ import { Bot, Bullet, Pickup, Pylon, Squad, makeBot } from "./entities";
 import { Rng } from "../core/rng";
 import { TAU, clamp, approach, angleLerp, segPointInfo, segIntersect, pointInPoly, dist2 } from "../core/math";
 import { Fx } from "./fx";
+import * as psys from "./psys";
 import { audio } from "../core/audio";
 
 export interface PlayerCmd {
@@ -266,15 +267,8 @@ export class World {
       b.ang = b.squad.aimAng;
       if (b.drop <= 0) {
         this.fx.ring(b.x, b.y, 6, 78, 0.4, this.teamGlow(b.squad), 4);
-        this.fx.sparks(b.x, b.y, 9, this.teamGlow(b.squad), 200, 6);
         this.fx.decal(b.x, b.y, 62, "decal-scorch", 8);
-        for (let i = 0; i < 5; i++) {
-          const a = this.rng.angle();
-          this.fx.particle({
-            x: b.x, y: b.y, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130,
-            life: 0.5, max: 0.5, size: 20, color: "#4a5c72", tex: "p-smoke", grow: 30, add: false, fade: 0.6,
-          });
-        }
+        psys.play(this.fx, "land", b.x, b.y, { scale: 0.85, budget: b.squad.isPlayer ? 1 : 0.5 });
         audio.play("boost", { x: b.x, y: b.y, vol: b.squad.isPlayer ? 0.6 : 0.2, rate: 0.8 });
         if (b.isPlayer) this.fx.addShake(7);
         if (b.squad.isPlayer && b.slot === CFG.squadSize - 1) {
@@ -572,7 +566,7 @@ export class World {
     this.fx.ring(cx, cy, r * 0.15, r * 2.1, 0.5, sq.isPlayer ? "#a7f4ff" : "#ffb0b0", 9);
     this.fx.ring(cx, cy, r * 0.1, r * 1.3, 0.3, "#ffffff", 4);
     this.fx.anim("fx-cinch", cx, cy, r * 3.0, 0.55, 8);
-    this.fx.sparks(cx, cy, 34, sq.isPlayer ? "#8fe8ff" : "#ff9a9a", 620, 11);
+    psys.play(this.fx, "cinch", cx, cy, { scale: r / 150, tint: sq.isPlayer ? null : this.teamGlow(sq), budget: sq.isPlayer ? 1 : 0.4 });
     if (sq.isPlayer) {
       this.fx.addShake(15); this.fx.addFlash(0.5, "#bff0ff"); this.fx.chroma = 1.4;
       this.hitStop = Math.max(this.hitStop, hits > 0 ? 0.16 : 0.07);
@@ -914,9 +908,8 @@ export class World {
             B.energy = Math.max(0, B.energy - CFG.wireClashCost * dt * aPow * aHarm / bHarm);
             A.energyDelay = CFG.wireRegenDelay; B.energyDelay = CFG.wireRegenDelay;
             A.wireHot[m % 4] = 1; B.wireHot[n % 4] = 1;
-            if (this.rng.chance(dt * 34)) {
-              this.fx.sparks(hit.x, hit.y, 4, "#ffffff", 340, 6);
-              this.fx.particle({ x: hit.x, y: hit.y, vx: 0, vy: 0, life: 0.18, max: 0.18, size: 30, color: "#ffffff", tex: "p-glow", grow: -60 });
+            if (this.rng.chance(dt * 22)) {
+              psys.play(this.fx, "clash", hit.x, hit.y, { scale: 0.75, budget: 0.5 });
               audio.play("wire-clash", { x: hit.x, y: hit.y, vol: 0.4, rate: 0.85 + this.rng.range(0, 0.4), throttle: 0.06 });
             }
             if (A.isPlayer || B.isPlayer) this.fx.addShake(0.5);
@@ -1105,7 +1098,12 @@ export class World {
     const sq = b.squad;
     sq.alive--;
     this.botsAlive--;
-    this.fx.explode(b.x, b.y, this.teamGlow(sq), b.isPlayer ? 1.35 : 1);
+    const near = dist2(b.x, b.y, this.player.x, this.player.y) < 1500 * 1500;
+    const bs = b.isPlayer ? 1.35 : 1.0;
+    this.fx.anim("fx-boom", b.x, b.y, 155 * bs, 0.5, 8);
+    psys.play(this.fx, "boom", b.x, b.y, { scale: bs, budget: near ? 1 : 0.3 });
+    this.fx.ring(b.x, b.y, 10, 118, 0.44, this.teamGlow(sq), 5);
+    this.fx.decal(b.x, b.y, 74, "decal-scorch", 14);
     audio.play("bot-die", { x: b.x, y: b.y, vol: sq.isPlayer ? 0.95 : 0.55, rate: 0.9 + this.rng.range(0, 0.2) });
     if (src && src !== sq) {
       src.kills++;
@@ -1251,7 +1249,7 @@ export class World {
           this.pushFeed(`WIRE MOD — ${m.name}`, m.color);
           audio.play("pickup-mod", { vol: 0.95 });
           this.fx.ring(p.x, p.y, 8, 120, 0.5, m.color, 4);
-          this.fx.sparks(p.x, p.y, 18, m.color, 300, 8);
+          psys.play(this.fx, "mod", p.x, p.y, { scale: 1.1, tint: m.color });
           this.fx.addFlash(0.16, m.color);
           this.pickups.splice(i, 1);
           break;

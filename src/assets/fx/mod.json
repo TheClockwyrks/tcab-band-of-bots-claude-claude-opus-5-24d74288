@@ -1,0 +1,141 @@
+{
+  "dimensions": 2,
+  "field": {
+    "width": 192,
+    "height": 192
+  },
+  "durationMs": 1100,
+  "fps": 60,
+  "loop": false,
+  "emitters": [
+    {
+      "name": "motes",
+      "shape": "disc",
+      "position": [
+        96.0,
+        96.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 34.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 20,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 800.0,
+      "lifetimeSpread": 240.0,
+      "speed": 60.0,
+      "speedSpread": 40.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 5,
+      "forces": {
+        "gravity": -40.0,
+        "gravityDir": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "drag": 1.9,
+        "vortex": 150.0
+      },
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 13.0,
+          "to": 2.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 1.0,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffff",
+            "at": 0.0
+          },
+          {
+            "color": "#bff0ff",
+            "at": 0.0
+          },
+          {
+            "color": "#3f9fd0",
+            "at": 0.0
+          }
+        ],
+        "sprite": "glow"
+      }
+    },
+    {
+      "name": "pop",
+      "shape": "point",
+      "position": [
+        96.0,
+        96.0,
+        0.0
+      ],
+      "extent": {
+        "radius": 1.0,
+        "size": [
+          1.0,
+          1.0,
+          0.0
+        ]
+      },
+      "emission": {
+        "mode": "burst",
+        "count": 1,
+        "atMs": 0.0
+      },
+      "lifetimeMs": 380.0,
+      "lifetimeSpread": 0.0,
+      "speed": 12.0,
+      "speedSpread": 0.0,
+      "direction": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "coneAngle": 360.0,
+      "seed": 9,
+      "forces": {},
+      "particle": {
+        "sizeCurve": {
+          "interp": "ease-out",
+          "from": 22.0,
+          "to": 130.0
+        },
+        "opacityCurve": {
+          "interp": "ease-out",
+          "from": 0.9,
+          "to": 0.0
+        },
+        "colorGradient": [
+          {
+            "color": "#ffffff",
+            "at": 0.0
+          },
+          {
+            "color": "#8fd8ff",
+            "at": 0.0
+          }
+        ],
+        "sprite": "glow"
+      }
+    }
+  ],
+  "forces": {},
+  "subEmitters": []
+}

@@ -7,6 +7,7 @@ import { drawWorld, Camera } from "./game/render";
 import { drawHud, text } from "./game/hud";
 import { CFG, DIFFICULTIES, FORMATIONS, MODS, TEAM_COLORS } from "./game/config";
 import { recolor } from "./game/fx";
+import * as psys from "./game/psys";
 
 type State = "menu" | "play" | "pause" | "over" | "help";
 
@@ -549,6 +550,10 @@ function drawOver(w: World) {
   ctx.globalAlpha = 1;
 }
 
+(window as any).__fx = (name: string, scale = 1) => {
+  if (!world) return;
+  psys.play(world.fx, name, world.player.x, world.player.y, { scale });
+};
 (window as any).__aimHint = () => {
   const w = world; if (!w) return null;
   const p = w.player;
