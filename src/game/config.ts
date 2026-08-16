@@ -106,6 +106,10 @@ export const MODS: ModDef[] = [
   { key: "servo",   name: "SERVOS",         blurb: "+13% band speed",               icon: "mod-servo",   color: "#5affc0" },
   { key: "repeat",  name: "REPEATER",       blurb: "+35% ally fire rate",           icon: "mod-repeat",  color: "#ffe066" },
   { key: "siphon",  name: "SIPHON",         blurb: "wire damage repairs your band", icon: "mod-siphon",  color: "#ff6fd8" },
+  { key: "snare",   name: "SNARE FIELD",    blurb: "the loop's inside bites harder", icon: "mod-snare",   color: "#7cf2ff" },
+  { key: "flash",   name: "FLASHOVER",      blurb: "wire kills detonate",            icon: "mod-flash",   color: "#ff8a3c" },
+  { key: "harm",    name: "HARMONIC",       blurb: "you win wire-on-wire clashes",   icon: "mod-harm",    color: "#a0ffd0" },
+  { key: "ghost",   name: "GHOSTWIRE",      blurb: "wire reboots fast and full",     icon: "mod-ghost",   color: "#cbb6ff" },
 ];
 
 export const TEAM_COLORS = [
@@ -129,5 +133,7 @@ export const SQUAD_NAMES = [
   "HALIDE", "IRIDIUM", "JOLT", "KOBALT", "LATHE", "MORDANT", "NICKEL", "OCHRE", "PLUMB", "QUARTZ",
   "RIVET", "SLAG",
 ];
+
+export const PRIME_NAMES = ["OBSIDIAN", "TITAN", "VANTA", "MERIDIAN", "KESTREL"];
 
 export const ALLY_NAMES = ["PIP", "GRAM", "NOX"];

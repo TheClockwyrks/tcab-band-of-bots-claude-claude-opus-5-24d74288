@@ -448,6 +448,38 @@ const MODICONS = [
     d.thick(18, 36, 30, 36, 2, c);
     d.thick(24, 34, 24, 42, 2, c);
   }],
+  ["mod-snare", "#7cf2ff", (d, c) => {
+    d.ring(24, 24, 15, c); d.ring(24, 24, 16, c + "aa");
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      d.thick(24 + Math.cos(a) * 15, 24 + Math.sin(a) * 15, 24 + Math.cos(a) * 8, 24 + Math.sin(a) * 8, 2, c + "cc");
+    }
+    d.circ(24, 24, 4, c);
+  }],
+  ["mod-flash", "#ff8a3c", (d, c) => {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      d.thick(24 + Math.cos(a) * 7, 24 + Math.sin(a) * 7, 24 + Math.cos(a) * (i % 2 ? 20 : 14), 24 + Math.sin(a) * (i % 2 ? 20 : 14), 2, c);
+    }
+    d.circ(24, 24, 7, c); d.circ(24, 24, 4, "#ffe6c8");
+  }],
+  ["mod-harm", "#a0ffd0", (d, c) => {
+    for (let k = 0; k < 3; k++) {
+      const y = 14 + k * 10;
+      for (let i = 0; i < 30; i++) {
+        const x = 8 + i;
+        d.px(x, Math.round(y + Math.sin(i * 0.55 + k) * (4 - k)), c);
+        d.px(x, Math.round(y + 1 + Math.sin(i * 0.55 + k) * (4 - k)), c);
+      }
+    }
+  }],
+  ["mod-ghost", "#cbb6ff", (d, c) => {
+    d.ring(24, 22, 13, c);
+    d.ring(24, 22, 14, c + "88");
+    d.rect(11, 22, 26, 14, "#0a1018");
+    for (let i = 0; i < 4; i++) d.thick(12 + i * 8, 22, 12 + i * 8, 36 - (i % 2) * 6, 2, c);
+    d.circ(19, 20, 2, c); d.circ(29, 20, 2, c);
+  }],
 ];
 for (const [name, col, glyph] of MODICONS) {
   canvas(name, 48, 48, (d) => {

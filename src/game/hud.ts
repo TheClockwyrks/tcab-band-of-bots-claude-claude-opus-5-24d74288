@@ -335,8 +335,13 @@ function drawMapInto(ctx: CanvasRenderingContext2D, w: World, x: number, y: numb
     const col = TEAM_COLORS[sq.color];
     const hot = sq.spin > 0.15 || sq.energy < CFG.wireEnergyMax * 0.6;
     ctx.globalAlpha = hot ? 0.55 + Math.sin(t * 7 + sq.id) * 0.3 : 0.42;
-    mapDot(ctx, cx, cy, detailed ? 4.4 : 3.2, col.main);
+    mapDot(ctx, cx, cy, sq.elite ? (detailed ? 5.6 : 4.2) : (detailed ? 4.4 : 3.2), sq.elite ? "#7fffd8" : col.main);
     ctx.globalAlpha = 1;
+    if (sq.elite) {
+      ctx.strokeStyle = "#7fffd8"; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ctx.arc(cx, cy, detailed ? 9 : 7, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     if (detailed) {
       ctx.globalAlpha = 0.7;
       ctx.font = `700 9px Rajdhani, sans-serif`;

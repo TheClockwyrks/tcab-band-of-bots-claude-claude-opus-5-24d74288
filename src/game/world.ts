@@ -1,4 +1,4 @@
-import { CFG, FORMATIONS, FormationId, MODS, SQUAD_NAMES, ALLY_NAMES, DIFFICULTIES } from "./config";
+import { CFG, FORMATIONS, FormationId, MODS, SQUAD_NAMES, PRIME_NAMES, ALLY_NAMES, DIFFICULTIES } from "./config";
 import { Bot, Bullet, Pickup, Pylon, Squad, makeBot } from "./entities";
 import { Rng } from "../core/rng";
 import { TAU, clamp, approach, angleLerp, segPointInfo, segIntersect, pointInPoly, dist2 } from "../core/math";
@@ -159,7 +159,7 @@ export class World {
       const sq: Squad = {
         id: s, name: s === 0 ? "ARCWIRE" : SQUAD_NAMES[s % SQUAD_NAMES.length],
         color: s === 0 ? 0 : 1 + (s % 5),
-        bots: [], isPlayer: s === 0, alive: CFG.squadSize, eliminated: false, placement: 0, kills: 0, tier: 0,
+        bots: [], isPlayer: s === 0, alive: CFG.squadSize, eliminated: false, placement: 0, kills: 0, tier: 0, elite: false,
         formation: 0, radius: CFG.radiusDefault, aimAng: a + Math.PI, energy: CFG.wireEnergyMax,
         energyDelay: 0, brownout: 0, spin: 0, spinPhase: this.rng.angle(),
         cinchState: 0, cinchT: 0, cinchCharge: s === 0 ? 0 : 40, cinchScale: 1,
@@ -189,6 +189,21 @@ export class World {
         x: Math.cos(a) * d, y: Math.sin(a) * d, kind: "mod",
         mod: this.rng.int(0, MODS.length - 1), life: 99999, t: 0, vy: 0,
       });
+    }
+
+    // Three PRIME bands: heavier, meaner, and worth two mods when they fall.
+    const pool: number[] = [];
+    for (let i = 1; i < this.squads.length; i++) pool.push(i);
+    for (let k = 0; k < 3 && pool.length; k++) {
+      const idx = pool.splice(this.rng.int(0, pool.length - 1), 1)[0];
+      const sq = this.squads[idx];
+      sq.elite = true;
+      sq.tier = 1;
+      sq.color = 5;
+      sq.name = PRIME_NAMES[k % PRIME_NAMES.length];
+      sq.ai.aggression *= 1.12;
+      sq.radius = 168;
+      for (const b of sq.bots) { b.maxHp = Math.round(CFG.botHp * 1.32); b.hp = b.maxHp; b.name = `${sq.name}-${b.slot + 1}`; }
     }
 
     this.pSquad = this.squads[0];
@@ -429,7 +444,7 @@ export class World {
     if (sq.brownout > 0) {
       sq.brownout -= dt;
       if (sq.brownout <= 0) {
-        sq.energy = CFG.wireEnergyMax * 0.35;
+        sq.energy = CFG.wireEnergyMax * (sq.mods.ghost ? 1 : 0.35);
         if (sq.isPlayer) { audio.play("wire-online", { vol: 0.8 }); this.pushToast("WIRE ONLINE", "", "#5fe6ff"); }
       }
     } else if (sq.energyDelay <= 0) {
@@ -450,7 +465,7 @@ export class World {
       if (sq.isPlayer && this.rng.chance(dt * 12)) audio.play("spin-loop", { vol: 0.25, rate: 0.9 + this.rng.range(0, 0.25), throttle: 0.07 });
     }
     if (sq.energy <= 0 && sq.brownout <= 0) {
-      sq.brownout = CFG.brownoutTime;
+      sq.brownout = CFG.brownoutTime * (sq.mods.ghost ? 0.45 : 1);
       sq.spin = 0;
       if (sq.isPlayer) {
         audio.play("wire-snap", { vol: 0.95 });
@@ -634,7 +649,8 @@ export class World {
       b.vx = approach(b.vx, ax2 * want, 13, dt);
       b.vy = approach(b.vy, ay2 * want, 13, dt);
     }
-    const drag = b.snared > 0.15 ? CFG.snareSlow : 1;
+    const snarer = b.snared > 0.15 && b.snaredBy >= 0 ? this.squads[b.snaredBy] : null;
+    const drag = snarer ? CFG.snareSlow / (1 + 0.35 * (snarer.mods.snare || 0)) : 1;
     b.x += b.vx * dt * drag; b.y += b.vy * dt * drag;
 
     // pylon collision
@@ -752,7 +768,9 @@ export class World {
           const d = Math.sqrt(info.d2) || 0.001;
           const dealt = dps * dt;
           this.dmgStat.wire += dealt;
+          const wasAlive = o.alive;
           this.damage(o, dealt, sq);
+          if (wasAlive && !o.alive && sq.mods.flash) this.flashover(o.x, o.y, sq);
           const nx = (o.x - info.cx) / d, ny = (o.y - info.cy) / d;
           o.vx += nx * kb * dt * 6; o.vy += ny * kb * dt * 6;
           sq.energy = Math.max(0, sq.energy - CFG.wireHitCost * dt);
@@ -771,6 +789,26 @@ export class World {
     }
   }
 
+  /** FLASHOVER: a bot cut down by the wire detonates. */
+  private flashover(x: number, y: number, sq: Squad) {
+    const stacks = sq.mods.flash || 0;
+    const dmg = 44 * stacks;
+    const r = 110 + 22 * stacks;
+    const near: Bot[] = [];
+    this.grid.query(x - r, y - r, x + r, y + r, near);
+    for (const o of near) {
+      if (!o.alive || o.squad === sq) continue;
+      if (dist2(o.x, o.y, x, y) > r * r) continue;
+      const a = Math.atan2(o.y - y, o.x - x);
+      o.vx += Math.cos(a) * 240; o.vy += Math.sin(a) * 240;
+      this.damage(o, dmg, sq);
+    }
+    this.fx.explode(x, y, "#ffb45c", 1.25);
+    this.fx.ring(x, y, 12, r, 0.4, "#ffb45c", 5);
+    audio.play("cinch-boom", { x, y, vol: 0.4, rate: 1.35 });
+    if (sq.isPlayer) this.fx.addShake(5);
+  }
+
   /** Anything standing inside a closed loop is caught in the field it encloses:
    *  it bleeds and it drags. Encircling is a weapon in its own right. */
   private loopInteriors(dt: number) {
@@ -787,7 +825,7 @@ export class World {
       }
       const modMul = (1 + 0.35 * (sq.mods.barb || 0)) * (sq.isPlayer ? CFG.playerWireMul : 1);
       const diffMul = sq.isPlayer ? 1 : DIFFICULTIES[this.difficulty].dmgMul * (1 + sq.tier * 0.06);
-      const dps = CFG.wireDps * CFG.snareDpsMul * modMul * diffMul * (1 + sq.spin * 0.5);
+      const dps = CFG.wireDps * CFG.snareDpsMul * (1 + 1.2 * (sq.mods.snare || 0)) * modMul * diffMul * (1 + sq.spin * 0.5);
       this.grid.query(x0, y0, x1, y1, near);
       for (const o of near) {
         if (!o.alive || o.squad === sq) continue;
@@ -828,8 +866,10 @@ export class World {
             if (!hit) continue;
             const aPow = 1 + A.spin * 1.2 + (A.boost > 0 ? 0.6 : 0);
             const bPow = 1 + B.spin * 1.2 + (B.boost > 0 ? 0.6 : 0);
-            A.energy = Math.max(0, A.energy - CFG.wireClashCost * dt * bPow);
-            B.energy = Math.max(0, B.energy - CFG.wireClashCost * dt * aPow);
+            const aHarm = 1 + 0.9 * (A.mods.harm || 0);
+            const bHarm = 1 + 0.9 * (B.mods.harm || 0);
+            A.energy = Math.max(0, A.energy - CFG.wireClashCost * dt * bPow * bHarm / aHarm);
+            B.energy = Math.max(0, B.energy - CFG.wireClashCost * dt * aPow * aHarm / bHarm);
             A.energyDelay = CFG.wireRegenDelay; B.energyDelay = CFG.wireRegenDelay;
             A.wireHot[m % 4] = 1; B.wireHot[n % 4] = 1;
             if (this.rng.chance(dt * 34)) {
@@ -1052,13 +1092,19 @@ export class World {
     sq.placement = this.squadsAlive + 1;
     const last = sq.bots[sq.bots.length - 1];
     if (src && src !== sq) src.tier++;
-    this.pushFeed(`${sq.name} ELIMINATED — ${this.squadsAlive} bands left`, src?.isPlayer ? "#a7f4ff" : "#8fa3b8");
+    this.pushFeed(`${sq.elite ? "PRIME " : ""}${sq.name} ELIMINATED — ${this.squadsAlive} bands left`, src?.isPlayer ? "#a7f4ff" : "#8fa3b8");
     if (src?.isPlayer) {
-      this.pushToast("BAND WIPED", `${sq.name} — ${this.squadsAlive} left`, "#a7f4ff");
+      this.pushToast(sq.elite ? "PRIME BAND DOWN" : "BAND WIPED", `${sq.name} — ${this.squadsAlive} left`, sq.elite ? "#3ce0b0" : "#a7f4ff");
       audio.play("squad-wipe", { vol: 0.9 });
-      // squads drop a wire mod where they fell
-      const modIdx = this.rng.int(0, MODS.length - 1);
-      this.pickups.push({ x: last.x, y: last.y, kind: "mod", mod: modIdx, life: 90, t: 0, vy: 0 });
+      // squads drop a wire mod where they fell; PRIME bands drop two
+      const drops = sq.elite ? 2 : 1;
+      for (let i = 0; i < drops; i++) {
+        this.pickups.push({
+          x: last.x + this.rng.range(-40, 40), y: last.y + this.rng.range(-40, 40),
+          kind: "mod", mod: this.rng.int(0, MODS.length - 1), life: 120, t: 0, vy: 0,
+        });
+      }
+      if (sq.elite) { this.fx.addFlash(0.25, "#7fffd8"); this.fx.addShake(8); }
     } else {
       audio.play("squad-out", { vol: 0.4 });
       if (this.rng.chance(0.45)) {

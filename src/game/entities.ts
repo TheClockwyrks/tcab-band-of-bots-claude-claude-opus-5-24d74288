@@ -40,6 +40,7 @@ export interface Squad {
   placement: number;
   kills: number;
   tier: number;
+  elite: boolean;
 
   formation: FormationId;
   radius: number;

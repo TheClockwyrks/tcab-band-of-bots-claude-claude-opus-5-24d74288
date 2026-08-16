@@ -441,9 +441,10 @@ function drawBandLabels(ctx: CanvasRenderingContext2D, w: World, view: any, t: n
     ctx.globalAlpha = a;
     ctx.font = "700 14px Rajdhani, Bahnschrift, sans-serif";
     ctx.lineWidth = 3; ctx.strokeStyle = "rgba(3,6,12,0.8)";
-    ctx.strokeText(`${sq.name} ${sq.alive}/4`, tx, top - 42);
-    ctx.fillStyle = col.main;
-    ctx.fillText(`${sq.name} ${sq.alive}/4`, tx, top - 42);
+    const label = `${sq.elite ? "\u25c6 " : ""}${sq.name} ${sq.alive}/4`;
+    ctx.strokeText(label, tx, top - 42);
+    ctx.fillStyle = sq.elite ? "#7fffd8" : col.main;
+    ctx.fillText(label, tx, top - 42);
     ctx.globalAlpha = 1;
   }
   ctx.textAlign = "left";

@@ -88,6 +88,7 @@ function startRun() {
   audio.resume();
   audio.playMusic("battle", 2.0);
   world.pushToast("DROP COMPLETE", "32 bands are live", "#5fe6ff");
+  world.pushFeed("3 PRIME BANDS IN THE YARD — heavier, and worth two mods", "#7fffd8");
 }
 
 /* ------------------------------------------------------------------- loop */
