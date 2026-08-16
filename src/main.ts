@@ -390,10 +390,21 @@ function updatePause(dt: number) {
 
 /* ------------------------------------------------------------------ over */
 
+const IDLE_CMD: any = { mx: 0, my: 0, aimX: 0, aimY: 0, spin: false, boost: false, cinch: false, mark: false, formation: -1, radiusDelta: 0 };
+
 function updateOver(dt: number) {
   overT += dt;
   const w = world!;
-  w.fx.update(dt);
+  // the yard does not stop for you: keep simulating so the winner is decided on screen
+  if (w.squadsAlive > 1) {
+    IDLE_CMD.aimX = w.anchorX(w.pSquad) + 200;
+    IDLE_CMD.aimY = w.anchorY(w.pSquad);
+    acc += dt;
+    let steps = 0;
+    while (acc >= 1 / 60 && steps < 3) { w.step(1 / 60, IDLE_CMD); acc -= 1 / 60; steps++; }
+  } else {
+    w.fx.update(dt);
+  }
   updateCamera(dt, w);
   render(w);
   drawOver(w);
@@ -641,7 +652,7 @@ function drawOver(w: World) {
     ctx.globalAlpha = a * pulse;
     text(ctx, "ENTER — DROP AGAIN", cw / 2, ch - 74, 24, "#ffe066", "center", 700, 7);
     ctx.globalAlpha = a;
-    text(ctx, "ESC — menu", cw / 2, ch - 46, 14, "#5b7d92", "center", 600, 3);
+    text(ctx, w.squadsAlive > 1 ? `ESC — menu     ·     ${w.squadsAlive} bands still fighting` : "ESC — menu", cw / 2, ch - 46, 14, "#5b7d92", "center", 600, 3);
   }
   ctx.globalAlpha = 1;
 }
