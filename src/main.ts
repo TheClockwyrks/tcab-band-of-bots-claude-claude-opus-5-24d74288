@@ -151,7 +151,9 @@ function updatePlay(dt: number) {
   showMap = input.down("Tab");
 
   const cmd = readCmd(dt, w);
-  acc += dt;
+  let slow = 1;
+  if (w.hitStop > 0) { w.hitStop -= dt; slow = 0.2; }
+  acc += dt * slow;
   let steps = 0;
   const H = 1 / 60;
   const t0 = performance.now();
@@ -164,7 +166,7 @@ function updatePlay(dt: number) {
 
   render(w);
   const t2 = performance.now();
-  drawHud(ctx, w, cw, ch, time, input.mouse, showMap);
+  drawHud(ctx, w, cw, ch, time, input.mouse, showMap, cam);
   const t3 = performance.now();
   perf.step = perf.step * 0.9 + (t1 - t0) * 0.1;
   perf.render = perf.render * 0.9 + (t2 - t1) * 0.1;
@@ -231,6 +233,29 @@ function render(w: World) {
   ctx.fillRect(0, 0, cw, ch);
   drawWorld(ctx, w, cam, cw, ch, time);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  post();
+}
+
+/** Cheap screen-space finish: scanlines and a corner vignette. */
+let scanline: CanvasPattern | null = null;
+function post() {
+  if (!scanline) {
+    const c = document.createElement("canvas");
+    c.width = 1; c.height = 3;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "rgba(0,0,0,0.20)"; g.fillRect(0, 0, 1, 1);
+    g.fillStyle = "rgba(0,0,0,0)"; g.fillRect(0, 1, 1, 2);
+    scanline = ctx.createPattern(c, "repeat");
+  }
+  ctx.globalAlpha = 0.30;
+  ctx.fillStyle = scanline!;
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.globalAlpha = 1;
+  const g = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.36, cw / 2, ch / 2, Math.max(cw, ch) * 0.72);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,0.55)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, cw, ch);
 }
 
 /* ----------------------------------------------------------------- pause */
@@ -285,7 +310,7 @@ function menuBand(x: number, y: number, r: number, t: number) {
   const pts: { x: number; y: number }[] = [];
   for (let i = 0; i < 4; i++) {
     const a = t * 0.55 + (i / 4) * TAU;
-    pts.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * 0.42 });
+    pts.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * 0.40 });
   }
   ctx.globalCompositeOperation = "lighter";
   for (let pass = 0; pass < 3; pass++) {
@@ -318,14 +343,14 @@ function menuBand(x: number, y: number, r: number, t: number) {
 function drawMenu() {
   bgGrid();
   const logo = img("logo");
-  menuBand(cw / 2, ch * 0.30, Math.min(320, cw * 0.26), menuT);
+  menuBand(cw / 2, ch * 0.28, Math.min(330, cw * 0.26), menuT);
   if (logo) {
-    const lw = Math.min(620, cw * 0.62), lh = lw * (logo.height / logo.width);
-    ctx.drawImage(logo, cw / 2 - lw / 2, ch * 0.30 - lh / 2, lw, lh);
+    const lw = Math.min(560, cw * 0.56), lh = lw * (logo.height / logo.width);
+    ctx.drawImage(logo, cw / 2 - lw / 2, ch * 0.28 - lh / 2, lw, lh);
   } else {
     text(ctx, "ARCWIRE", cw / 2, ch * 0.32, 76, "#a7f4ff", "center", 700, 14);
   }
-  text(ctx, "128 BOTS · 32 BANDS · ONE WIRE LEFT LIVE", cw / 2, ch * 0.30 + 92, 15, "#6ea8c4", "center", 600, 6);
+  text(ctx, "128 BOTS · 32 BANDS · ONE WIRE LEFT LIVE", cw / 2, ch * 0.28 + 172, 15, "#6ea8c4", "center", 600, 6);
 
   // difficulty picker
   const y = ch * 0.60;
@@ -475,6 +500,59 @@ function drawOver(w: World) {
 }
 
 (window as any).__CFG = CFG;
+(window as any).__ff = (secs: number) => {
+  const w = world; if (!w) return "no world";
+  const cmd: any = { mx: 0, my: 0, aimX: w.player.x + 200, aimY: w.player.y, spin: false, boost: false, cinch: false, mark: false, formation: -1, radiusDelta: 0 };
+  for (let i = 0; i < secs * 60; i++) { w.step(1 / 60, cmd); if (w.over) break; }
+  return { bands: w.squadsAlive, bots: w.botsAlive };
+};
+
+/** Drives the player band with a simple bot so balance can be measured. */
+(window as any).__simPlayer = (secs = 500, diff = 1, seed = 7) => {
+  const w = new World(seed, diff);
+  const H = 1 / 60;
+  let cinchWanted = false;
+  let form = 0;
+  for (let i = 0; i < secs * 60; i++) {
+    const sq = w.pSquad;
+    const p = w.player;
+    const hp = w.squadHp(sq);
+    let near = Infinity, tgt: any = null;
+    for (const o of w.squads) {
+      if (o === sq || o.eliminated) continue;
+      const d = Math.hypot(w.anchorX(o) - p.x, w.anchorY(o) - p.y);
+      if (d < near) { near = d; tgt = o; }
+    }
+    const scared = hp < 0.48 || sq.alive < 2;
+    let tx = w.zone.cx, ty = w.zone.cy;
+    if (tgt && !scared) { tx = w.anchorX(tgt); ty = w.anchorY(tgt); }
+    else if (tgt && scared) {
+      const a = Math.atan2(p.y - w.anchorY(tgt), p.x - w.anchorX(tgt));
+      tx = p.x + Math.cos(a) * 700; ty = p.y + Math.sin(a) * 700;
+    }
+    const dz = Math.hypot(tx - w.zone.cx, ty - w.zone.cy);
+    if (dz > w.zone.r - 260) { const k = (w.zone.r - 260) / dz; tx = w.zone.cx + (tx - w.zone.cx) * k; ty = w.zone.cy + (ty - w.zone.cy) * k; }
+    const ang = Math.atan2(ty - p.y, tx - p.x);
+    const d = Math.hypot(tx - p.x, ty - p.y);
+    const aimAng = tgt ? Math.atan2(w.anchorY(tgt) - p.y, w.anchorX(tgt) - p.x) : ang;
+    const wantForm = scared ? 2 : (near > 700 ? 1 : 0);
+    const cmd: any = {
+      mx: p.alive && d > 70 ? Math.cos(ang) : 0,
+      my: p.alive && d > 70 ? Math.sin(ang) : 0,
+      aimX: p.x + Math.cos(aimAng) * 400, aimY: p.y + Math.sin(aimAng) * 400,
+      spin: !scared && near < 320 && sq.energy > 22,
+      boost: near < 700 && near > 240,
+      cinch: cinchWanted, mark: i % 150 === 0,
+      formation: wantForm !== form ? ((form = wantForm) as any) : -1,
+      radiusDelta: 0,
+    };
+    cinchWanted = sq.cinchCharge >= 100 && near < 280;
+    w.step(H, cmd);
+    if (w.over) break;
+  }
+  return { t: Math.round(w.time), place: w.placement || w.pSquad.placement, won: w.won, kills: w.pSquad.kills, bands: w.squadsAlive, alive: w.pSquad.alive };
+};
+
 (window as any).__sim = (secs = 420, diff = 1, seed = 12345) => {
   const w = new World(seed, diff);
   const cmd: any = { mx: 0, my: 0, aimX: 0, aimY: 0, spin: false, boost: false, cinch: false, mark: false, formation: -1, radiusDelta: 0 };
@@ -499,6 +577,8 @@ function drawOver(w: World) {
   t: world ? Math.round(world.time) : 0,
   hp: world ? Math.round(world.player.hp) : 0,
   kills: world?.pSquad.kills,
+  radius: world?.pSquad.radius, eff: world ? Math.round(world.effRadius(world.pSquad)) : 0, cinch: world?.pSquad.cinchState, form: world?.pSquad.formation,
+  slots: world ? world.pSquad.bots.map(b=>[Math.round(b.x-world!.player.x),Math.round(b.y-world!.player.y)]) : [],
   step: +perf.step.toFixed(2), render: +perf.render.toFixed(2), hud: +perf.hud.toFixed(2),
 });
 

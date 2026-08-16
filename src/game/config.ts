@@ -4,7 +4,7 @@ export const CFG = {
   squadSize: 4,
 
   botRadius: 15,
-  botHp: 128,
+  botHp: 146,
   botRegen: 4.6,
   botRegenDelay: 5.0,
 
@@ -22,7 +22,7 @@ export const CFG = {
   radiusDefault: 138,
   radiusRate: 190,
   wireDps: 33,
-  playerWireMul: 1.5,
+  playerWireMul: 1.38,
   wireThickness: 11,
   wireEnergyMax: 100,
   wireRegen: 9.5,
@@ -64,15 +64,15 @@ export const CFG = {
 
   // Zone
   zoneStages: [
-    { r: 2450, hold: 34, shrink: 26, dps: 4 },
-    { r: 1820, hold: 30, shrink: 24, dps: 7 },
-    { r: 1310, hold: 26, shrink: 22, dps: 11 },
-    { r: 900,  hold: 22, shrink: 20, dps: 16 },
-    { r: 600,  hold: 18, shrink: 17, dps: 22 },
-    { r: 380,  hold: 15, shrink: 14, dps: 30 },
-    { r: 210,  hold: 12, shrink: 12, dps: 40 },
-    { r: 95,   hold: 10, shrink: 10, dps: 55 },
-    { r: 40,   hold: 999, shrink: 8, dps: 75 },
+    { r: 2450, hold: 41, shrink: 32, dps: 4 },
+    { r: 1820, hold: 37, shrink: 29, dps: 7 },
+    { r: 1310, hold: 32, shrink: 27, dps: 11 },
+    { r: 900, hold: 27, shrink: 24, dps: 16 },
+    { r: 600, hold: 22, shrink: 21, dps: 22 },
+    { r: 380, hold: 18, shrink: 17, dps: 30 },
+    { r: 210, hold: 15, shrink: 15, dps: 40 },
+    { r: 95, hold: 12, shrink: 12, dps: 55 },
+    { r: 40, hold: 1219, shrink: 10, dps: 75 },
   ],
   zonePrep: 12,
 
@@ -115,9 +115,9 @@ export const TEAM_COLORS = [
 ];
 
 export const DIFFICULTIES = [
-  { key: "scrap",   name: "SCRAPYARD",   blurb: "rivals are sloppy",       dmgMul: 0.72, accMul: 0.72, aggro: 0.82 },
-  { key: "live",    name: "LIVE WIRE",   blurb: "the intended tension",    dmgMul: 1.0,  accMul: 1.0,  aggro: 1.0 },
-  { key: "arc",     name: "ARC FLASH",   blurb: "rivals hunt in packs",    dmgMul: 1.3,  accMul: 1.22, aggro: 1.25 },
+  { key: "scrap",   name: "SCRAPYARD",   blurb: "rivals are sloppy",       dmgMul: 0.78, accMul: 0.78, aggro: 0.86 },
+  { key: "live",    name: "LIVE WIRE",   blurb: "the intended tension",    dmgMul: 1.12, accMul: 1.06, aggro: 1.0 },
+  { key: "arc",     name: "ARC FLASH",   blurb: "rivals hunt in packs",    dmgMul: 1.3,  accMul: 1.14, aggro: 1.18 },
 ];
 
 export const SQUAD_NAMES = [

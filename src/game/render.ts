@@ -27,6 +27,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, w: World, cam: Camera, 
   drawWires(ctx, w, view, t);
   drawBots(ctx, w, view, t);
   drawBullets(ctx, w, view);
+  drawBandLabels(ctx, w, view, t);
   w.fx.drawFront(ctx, view);
   drawMarker(ctx, w, t);
   w.fx.drawTexts(ctx);
@@ -36,14 +37,35 @@ export function drawWorld(ctx: CanvasRenderingContext2D, w: World, cam: Camera, 
 function drawGround(ctx: CanvasRenderingContext2D, view: any, t: number) {
   const tile = img("ground-plate");
   if (tile && !groundPattern) groundPattern = ctx.createPattern(tile, "repeat");
-  ctx.fillStyle = "#070b14";
-  ctx.fillRect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
+  const w = view.x1 - view.x0, h = view.y1 - view.y0;
+  ctx.fillStyle = "#060a12";
+  ctx.fillRect(view.x0, view.y0, w, h);
   if (groundPattern) {
     ctx.fillStyle = groundPattern;
-    ctx.globalAlpha = 0.85;
-    ctx.fillRect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
+    ctx.globalAlpha = 0.72;
+    ctx.fillRect(view.x0, view.y0, w, h);
     ctx.globalAlpha = 1;
   }
+  // large-scale wash so the tiling never reads as a checkerboard
+  const cx = (view.x0 + view.x1) / 2, cy = (view.y0 + view.y1) / 2;
+  const g = ctx.createRadialGradient(0, 0, 200, 0, 0, CFG.arenaRadius * 1.1);
+  g.addColorStop(0, "rgba(28,64,92,0.30)");
+  g.addColorStop(0.55, "rgba(12,26,44,0.14)");
+  g.addColorStop(1, "rgba(2,4,10,0.42)");
+  ctx.fillStyle = g;
+  ctx.fillRect(view.x0, view.y0, w, h);
+  // slow drifting light bands, cheap and adds motion to empty ground
+  ctx.globalAlpha = 0.016;
+  ctx.strokeStyle = "#6fd0ff";
+  ctx.lineWidth = 150;
+  const period = 1500;
+  const off = (t * 26) % period;
+  ctx.beginPath();
+  for (let x = view.x0 - period + off; x < view.x1 + h; x += period) {
+    ctx.moveTo(x, view.y0); ctx.lineTo(x - h, view.y1);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 
 function drawArena(ctx: CanvasRenderingContext2D, view: any, t: number) {
@@ -69,12 +91,15 @@ function drawPylons(ctx: CanvasRenderingContext2D, w: World, view: any) {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.ang);
-    const s = p.r * 2.35;
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = "#02040a";
-    ctx.beginPath(); ctx.ellipse(6, 8, p.r * 1.05, p.r * 0.95, 0, 0, TAU); ctx.fill();
+    const s = p.r * 2.15;
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "#01030880";
+    ctx.beginPath(); ctx.ellipse(10, 12, p.r * 1.02, p.r * 0.92, 0, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.drawImage(im, -s / 2, -s / 2, s, s);
+    ctx.strokeStyle = "rgba(120,190,230,0.30)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, p.r, 0, TAU); ctx.stroke();
     ctx.restore();
   }
 }
@@ -87,16 +112,16 @@ function drawZone(ctx: CanvasRenderingContext2D, w: World, view: any, t: number)
   ctx.beginPath();
   ctx.rect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
   ctx.arc(z.cx, z.cy, Math.max(1, z.r), 0, TAU, true);
-  ctx.fillStyle = "rgba(255,68,40,0.13)";
+  ctx.fillStyle = "rgba(255,68,40,0.085)";
   ctx.fill("evenodd");
   ctx.beginPath();
   ctx.rect(view.x0, view.y0, view.x1 - view.x0, view.y1 - view.y0);
   ctx.arc(z.cx, z.cy, Math.max(1, z.r), 0, TAU, true);
   ctx.clip("evenodd");
-  ctx.globalAlpha = 0.18 + Math.sin(t * 3) * 0.04;
+  ctx.globalAlpha = 0.075 + Math.sin(t * 3) * 0.02;
   ctx.strokeStyle = "#ff6a30";
-  ctx.lineWidth = 6;
-  const step = 90;
+  ctx.lineWidth = 5;
+  const step = 120;
   const off = (t * 34) % step;
   ctx.beginPath();
   for (let x = view.x0 - step + off; x < view.x1 + (view.y1 - view.y0); x += step) {
@@ -210,8 +235,9 @@ function drawWires(ctx: CanvasRenderingContext2D, w: World, view: any, t: number
     const power = live ? 1 : 0.3;
 
     ctx.lineCap = "round";
+    const spin = sq.spin;
     for (let pass = 0; pass < 3; pass++) {
-      ctx.globalCompositeOperation = pass === 0 ? "lighter" : "lighter";
+      ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < segs.length; i++) {
         const [a, b] = segs[i];
         const hot = sq.wireHot[i % 4];
@@ -222,20 +248,33 @@ function drawWires(ctx: CanvasRenderingContext2D, w: World, view: any, t: number
         const sag = Math.sin(t * 2.6 + i * 1.7 + sq.id) * Math.min(16, len * 0.045);
         const c1x = mx + px * sag, c1y = my + py * sag;
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.quadraticCurveTo(c1x, c1y, b.x, b.y);
+        if (pass === 2 && live) {
+          // the bright core arcs: a jittered polyline so the wire reads as live current
+          const steps = Math.min(9, Math.max(3, Math.round(len / 44)));
+          ctx.moveTo(a.x, a.y);
+          for (let k = 1; k <= steps; k++) {
+            const u = k / steps;
+            const bx2 = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * c1x + u * u * b.x;
+            const by2 = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * c1y + u * u * b.y;
+            const j = k === steps ? 0 : Math.sin(t * 26 + k * 2.7 + i * 5.1 + sq.id) * (1.6 + hot * 5 + spin * 3);
+            ctx.lineTo(bx2 + px * j, by2 + py * j);
+          }
+        } else {
+          ctx.moveTo(a.x, a.y);
+          ctx.quadraticCurveTo(c1x, c1y, b.x, b.y);
+        }
         if (pass === 0) {
           ctx.strokeStyle = col.dark;
-          ctx.globalAlpha = 0.5 * alpha * power;
-          ctx.lineWidth = 20 + hot * 12;
+          ctx.globalAlpha = 0.62 * alpha * power;
+          ctx.lineWidth = 26 + hot * 16 + spin * 8;
         } else if (pass === 1) {
           ctx.strokeStyle = col.main;
-          ctx.globalAlpha = 0.75 * alpha;
-          ctx.lineWidth = (7 + hot * 5) * power;
+          ctx.globalAlpha = 0.8 * alpha;
+          ctx.lineWidth = (8 + hot * 6 + spin * 3) * power;
         } else {
           ctx.strokeStyle = hot > 0.3 ? "#ffffff" : col.glow;
           ctx.globalAlpha = alpha;
-          ctx.lineWidth = (2.4 + hot * 3) * power;
+          ctx.lineWidth = (2.6 + hot * 3.5) * power;
         }
         ctx.stroke();
       }
@@ -272,7 +311,7 @@ function drawBots(ctx: CanvasRenderingContext2D, w: World, view: any, t: number)
     const key = lead ? `bot-lead-${col.key}` : `bot-${col.key}`;
     const im = img(key) || img("bot-lead-player");
     if (!im) continue;
-    const size = (lead ? 46 : 40) * (1 + (b.spawnT > 0 ? (1 - b.spawnT / 0.8) * 0 + b.spawnT * 0.4 : 0));
+    const size = (lead ? 54 : 47) * (1 + (b.spawnT > 0 ? (1 - b.spawnT / 0.8) * 0 + b.spawnT * 0.4 : 0));
 
     ctx.save();
     // shadow
@@ -357,6 +396,31 @@ function drawBots(ctx: CanvasRenderingContext2D, w: World, view: any, t: number)
       ctx.globalAlpha = 1;
     }
   }
+}
+
+/** Names the rival bands that are close enough to matter. */
+function drawBandLabels(ctx: CanvasRenderingContext2D, w: World, view: any, t: number) {
+  const px = w.anchorX(w.pSquad), py = w.anchorY(w.pSquad);
+  ctx.textAlign = "center";
+  for (const sq of w.squads) {
+    if (sq.eliminated || sq.isPlayer) continue;
+    const ax = w.anchorX(sq), ay = w.anchorY(sq);
+    if (ax < view.x0 || ax > view.x1 || ay < view.y0 || ay > view.y1) continue;
+    const d = Math.hypot(ax - px, ay - py);
+    if (d > 1150) continue;
+    const col = TEAM_COLORS[sq.color];
+    const a = clamp(1.25 - d / 1150, 0, 1) * 0.85;
+    let top = ay, tx = ax;
+    for (const b of sq.bots) if (b.alive && b.y < top) { top = b.y; tx = b.x; }
+    ctx.globalAlpha = a;
+    ctx.font = "700 14px Rajdhani, Bahnschrift, sans-serif";
+    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(3,6,12,0.8)";
+    ctx.strokeText(`${sq.name} ${sq.alive}/4`, tx, top - 42);
+    ctx.fillStyle = col.main;
+    ctx.fillText(`${sq.name} ${sq.alive}/4`, tx, top - 42);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = "left";
 }
 
 function drawBullets(ctx: CanvasRenderingContext2D, w: World, view: any) {

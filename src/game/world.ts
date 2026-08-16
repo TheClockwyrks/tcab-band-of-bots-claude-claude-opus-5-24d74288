@@ -68,6 +68,8 @@ export class World {
   squadsAlive = 0;
   rebootWarn = 0;
   killsThisRun = 0;
+  hitStop = 0;
+  private tipsFired = new Set<string>();
   dmgStat: Record<string, number> = { wire: 0, bullet: 0, lod: 0, cinch: 0, zone: 0 };
 
   zone = { cx: 0, cy: 0, r: CFG.arenaRadius, target: CFG.arenaRadius, prev: CFG.arenaRadius, stage: -1, phase: 0, t: CFG.zonePrep, dps: 0, nextCx: 0, nextCy: 0 };
@@ -145,6 +147,16 @@ export class World {
       }
       this.squads.push(sq);
     }
+    // Wire mods scattered across the yard: the opening minute is a looting race.
+    for (let i = 0; i < 15; i++) {
+      const a = this.rng.angle();
+      const d = Math.sqrt(this.rng.range(0.05, 1)) * (R - 420);
+      this.pickups.push({
+        x: Math.cos(a) * d, y: Math.sin(a) * d, kind: "mod",
+        mod: this.rng.int(0, MODS.length - 1), life: 99999, t: 0, vy: 0,
+      });
+    }
+
     this.pSquad = this.squads[0];
     this.player = this.pSquad.bots[0];
     this.pSquad.ai.aggression = 1;
@@ -187,6 +199,7 @@ export class World {
     this.fx.update(dt);
     this.updateFeed(dt);
     this.computeThreat();
+    this.updateTips();
   }
 
   /* ------------------------------------------------------------------- zone */
@@ -460,6 +473,7 @@ export class World {
     this.fx.sparks(cx, cy, 34, sq.isPlayer ? "#8fe8ff" : "#ff9a9a", 620, 11);
     if (sq.isPlayer) {
       this.fx.addShake(15); this.fx.addFlash(0.5, "#bff0ff"); this.fx.chroma = 1.4;
+      this.hitStop = Math.max(this.hitStop, hits > 0 ? 0.16 : 0.07);
       audio.play("cinch-boom", { vol: 1.0 });
       audio.duck(0.4, 0.5);
       if (hits >= 3) this.pushToast("CINCH", `${hits} caught in the loop`, "#a7f4ff");
@@ -910,7 +924,7 @@ export class World {
     if (sq.isPlayer) {
       this.fx.addShake(b.isPlayer ? 13 : 6);
       this.pushToast(b.isPlayer ? "YOU ARE DOWN" : `${b.name} DOWN`, b.isPlayer ? "hold on — the band is coming" : "reboot the core", "#ff6a6a");
-      if (b.isPlayer) { audio.play("player-down", { vol: 1 }); audio.duck(0.35, 1.2); this.fx.addFlash(0.4, "#ff5555"); }
+      if (b.isPlayer) { audio.play("player-down", { vol: 1 }); audio.duck(0.35, 1.2); this.fx.addFlash(0.4, "#ff5555"); this.hitStop = 0.22; }
     }
     // drop a repair cell
     if (this.rng.chance(0.62)) {
@@ -1067,10 +1081,18 @@ export class World {
       let hasCore = false;
       for (const b of sq.bots) if (!b.alive && b.coreTimer > 2) hasCore = true;
 
-      // nearest rival squad
+      // nearest rival squad — but only a couple of bands may gang up on the
+      // player at once, so a good run is never ended by an unwinnable pile-on
+      const maxOnPlayer = this.difficulty >= 2 ? 3 : 2;
+      let onPlayer = 0;
+      for (const o of this.squads) {
+        if (o.eliminated || o.isPlayer || o === sq) continue;
+        if (o.ai.targetSquad === this.pSquad && o.ai.state === AI_HUNT) onPlayer++;
+      }
       let best: Squad | null = null, bd = Infinity;
       for (const o of this.squads) {
         if (o === sq || o.eliminated) continue;
+        if (o.isPlayer && (this.time < 32 || (onPlayer >= maxOnPlayer && this.squadsAlive > 4))) continue;
         const d = dist2(ax, ay, this.anchorX(o), this.anchorY(o));
         if (d < bd) { bd = d; best = o; }
       }
@@ -1199,6 +1221,28 @@ export class World {
     for (let i = this.toasts.length - 1; i >= 0; i--) {
       this.toasts[i].t += dt;
       if (this.toasts[i].t > 3.4) this.toasts.splice(i, 1);
+    }
+  }
+
+  /** One-shot contextual coaching so the first match teaches itself. */
+  private tip(key: string, text: string, sub: string, color = "#ffe066") {
+    if (this.tipsFired.has(key)) return;
+    this.tipsFired.add(key);
+    this.pushToast(text, sub, color);
+    audio.play("ui-move", { vol: 0.5 });
+  }
+
+  private updateTips() {
+    const sq = this.pSquad;
+    if (this.time > 4) this.tip("spin", "HOLD LEFT MOUSE", "spin the band — the wires do the cutting");
+    if (this.threat > 0 && this.time > 6) this.tip("mark", "RIGHT CLICK A RIVAL", "your band focuses fire on it");
+    if (sq.cinchCharge >= CFG.cinchChargeMax) this.tip("cinch", "CINCH READY — SPACE", "trap rivals inside the loop first", "#a7f4ff");
+    if (sq.energy < 25) this.tip("energy", "WIRE ENERGY LOW", "let go and it spools back up", "#ffb03c");
+    for (const b of sq.bots) if (!b.alive && b.coreTimer > 0 && !b.isPlayer) {
+      this.tip("core", `${b.name} EJECTED A CORE`, "drive onto it to reboot them", "#5affc0");
+    }
+    if (this.zone.stage === 0 && this.zone.phase === 1) {
+      this.tip("zone", "THE COLLAPSE IS CLOSING", "stay inside the ring", "#ff8a3c");
     }
   }
 

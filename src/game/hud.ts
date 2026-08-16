@@ -41,10 +41,11 @@ function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   ctx.fillRect(x, y, w * clamp(frac, 0, 1), h);
 }
 
-export function drawHud(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: number, t: number, mouse: { x: number; y: number }, showMap: boolean) {
+export function drawHud(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: number, t: number, mouse: { x: number; y: number }, showMap: boolean, cam?: { x: number; y: number; scale: number }) {
   const sq = w.pSquad;
 
   drawVignette(ctx, w, cw, ch, t);
+  if (cam) drawEdgeMarkers(ctx, w, cw, ch, t, cam);
   drawRoster(ctx, w, t);
   drawTop(ctx, w, cw, t);
   drawBottom(ctx, w, cw, ch, t);
@@ -70,15 +71,55 @@ function drawVignette(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: n
   const z = w.zone;
   const px = w.anchorX(w.pSquad), py = w.anchorY(w.pSquad);
   if (z.stage >= 0 && Math.hypot(px - z.cx, py - z.cy) > z.r) {
-    ctx.fillStyle = `rgba(255,90,30,${0.10 + Math.sin(t * 5) * 0.05})`;
+    ctx.fillStyle = `rgba(255,90,30,${0.07 + Math.sin(t * 5) * 0.035})`;
     ctx.fillRect(0, 0, cw, ch);
-    text(ctx, "OUTSIDE THE COLLAPSE", cw / 2, 108, 26, "#ff9a5c", "center", 700, 4);
+    const by = ch - 214;
+    ctx.fillStyle = "rgba(40,10,4,0.66)";
+    ctx.fillRect(cw / 2 - 220, by - 22, 440, 34);
+    text(ctx, "OUTSIDE THE COLLAPSE", cw / 2, by, 22, "#ff9a5c", "center", 700, 4);
   }
   if (w.fx.flash > 0.01) {
     ctx.globalAlpha = clamp(w.fx.flash, 0, 1) * 0.6;
     ctx.fillStyle = w.fx.flashColor;
     ctx.fillRect(0, 0, cw, ch);
     ctx.globalAlpha = 1;
+  }
+}
+
+/** Points at rival bands and loose wire mods that are just off the screen. */
+function drawEdgeMarkers(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: number, t: number, cam: { x: number; y: number; scale: number }) {
+  const px = w.anchorX(w.pSquad), py = w.anchorY(w.pSquad);
+  const margin = 54;
+  const draw = (wx: number, wy: number, color: string, size: number, urgent: boolean) => {
+    const sx = cw / 2 + (wx - cam.x) * cam.scale;
+    const sy = ch / 2 + (wy - cam.y) * cam.scale;
+    if (sx > margin && sx < cw - margin && sy > margin && sy < ch - margin) return;
+    const ang = Math.atan2(sy - ch / 2, sx - cw / 2);
+    const rx = (cw / 2 - margin), ry = (ch / 2 - margin);
+    const k = Math.min(rx / Math.abs(Math.cos(ang) || 1e-6), ry / Math.abs(Math.sin(ang) || 1e-6));
+    const ex = cw / 2 + Math.cos(ang) * k, ey = ch / 2 + Math.sin(ang) * k;
+    ctx.save();
+    ctx.translate(ex, ey);
+    ctx.rotate(ang);
+    ctx.globalAlpha = urgent ? 0.55 + Math.sin(t * 8) * 0.3 : 0.42;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(size, 0); ctx.lineTo(-size * 0.7, size * 0.62); ctx.lineTo(-size * 0.3, 0); ctx.lineTo(-size * 0.7, -size * 0.62);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  };
+  for (const sq of w.squads) {
+    if (sq.eliminated || sq.isPlayer) continue;
+    const ax = w.anchorX(sq), ay = w.anchorY(sq);
+    const d = Math.hypot(ax - px, ay - py);
+    if (d > 1500) continue;
+    draw(ax, ay, TEAM_COLORS[sq.color].main, d < 800 ? 13 : 10, d < 800);
+  }
+  for (const p of w.pickups) {
+    if (p.kind !== "mod") continue;
+    if (Math.hypot(p.x - px, p.y - py) > 1100) continue;
+    draw(p.x, p.y, MODS[p.mod].color, 9, false);
   }
 }
 
@@ -107,6 +148,12 @@ function drawRoster(ctx: CanvasRenderingContext2D, w: World, t: number) {
       }
     } else {
       bar(ctx, x + 42, yy + 24, cwid - 52, 6, b.hp / b.maxHp, b.hp / b.maxHp > 0.35 ? "#5fe6ff" : "#ff5f5f");
+      if (!b.isPlayer) {
+        const rescuing = sq.bots.some((o) => !o.alive && o.coreTimer > 0 &&
+          Math.hypot(o.x - b.x, o.y - b.y) < 400);
+        if (rescuing) text(ctx, "REBOOTING", x + cwid - 8, yy + 17, 11, "#5affc0", "right", 700, 1);
+        else if (b.target && b.target.alive) text(ctx, "ENGAGING", x + cwid - 8, yy + 17, 11, "#7fa8bd", "right", 700, 1);
+      }
     }
   }
 }
