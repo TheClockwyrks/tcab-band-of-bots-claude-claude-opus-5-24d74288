@@ -252,7 +252,7 @@ function drawToasts(ctx: CanvasRenderingContext2D, w: World, cw: number, ch: num
   for (let i = 0; i < w.toasts.length; i++) {
     const to = w.toasts[i];
     const a = clamp(Math.min(to.t * 6, (3.4 - to.t) * 2), 0, 1);
-    const yy = 138 + i * 40 - (1 - a) * 8;
+    const yy = 138 + i * 48 - (1 - a) * 8;
     ctx.globalAlpha = a;
     const wdt = 320;
     panel(ctx, cw / 2 - wdt / 2, yy - 22, wdt, to.sub ? 40 : 30, 0.7, to.color + "77");

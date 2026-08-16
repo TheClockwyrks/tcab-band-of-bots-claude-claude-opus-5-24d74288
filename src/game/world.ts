@@ -68,6 +68,7 @@ export class World {
   squadsAlive = 0;
   rebootWarn = 0;
   killsThisRun = 0;
+  layout = 0;
   hitStop = 0;
   private tipsFired = new Set<string>();
   dmgStat: Record<string, number> = { wire: 0, bullet: 0, lod: 0, cinch: 0, zone: 0 };
@@ -89,14 +90,46 @@ export class World {
 
   private build() {
     const R = CFG.arenaRadius;
-    // Pylons: scattered cover, denser toward the middle.
-    for (let i = 0; i < 130; i++) {
-      const a = this.rng.angle();
-      const d = Math.sqrt(this.rng.next()) * (R - 220);
-      this.pylons.push({
-        x: Math.cos(a) * d, y: Math.sin(a) * d,
-        r: this.rng.range(34, 78), kind: this.rng.int(0, 2), ang: this.rng.angle(),
-      });
+    this.layout = this.rng.int(0, 2);
+    const add = (x: number, y: number, r: number) => {
+      if (x * x + y * y > (R - 180) * (R - 180)) return;
+      this.pylons.push({ x, y, r, kind: this.rng.int(0, 2), ang: this.rng.angle() });
+    };
+    if (this.layout === 0) {
+      // SCATTERFIELD: loose debris everywhere
+      for (let i = 0; i < 140; i++) {
+        const a = this.rng.angle();
+        const d = Math.sqrt(this.rng.next()) * (R - 220);
+        add(Math.cos(a) * d, Math.sin(a) * d, this.rng.range(34, 78));
+      }
+    } else if (this.layout === 1) {
+      // RACKS: long avenues of stacked cover, good for lance charges
+      const step = 620;
+      for (let gx = -5; gx <= 5; gx++) {
+        for (let gy = -5; gy <= 5; gy++) {
+          if ((gx + gy) % 2 === 0) continue;
+          const bx = gx * step + this.rng.range(-70, 70);
+          const by = gy * step + this.rng.range(-70, 70);
+          const n = this.rng.int(2, 4);
+          const ang = this.rng.chance(0.5) ? 0 : Math.PI / 2;
+          for (let k = 0; k < n; k++) {
+            add(bx + Math.cos(ang) * k * 130, by + Math.sin(ang) * k * 130, this.rng.range(40, 62));
+          }
+        }
+      }
+    } else {
+      // COMPOUNDS: tight clumps with wide open killing floor between
+      for (let c = 0; c < 22; c++) {
+        const a = this.rng.angle();
+        const d = Math.sqrt(this.rng.range(0.06, 1)) * (R - 460);
+        const cx = Math.cos(a) * d, cy = Math.sin(a) * d;
+        const n = this.rng.int(4, 8);
+        const rad = this.rng.range(150, 280);
+        for (let k = 0; k < n; k++) {
+          const t = (k / n) * TAU + this.rng.range(-0.2, 0.2);
+          add(cx + Math.cos(t) * rad, cy + Math.sin(t) * rad, this.rng.range(44, 74));
+        }
+      }
     }
     // A ring of taller monoliths near the middle so the endgame has cover.
     for (let i = 0; i < 10; i++) {
@@ -342,7 +375,14 @@ export class World {
   }
 
   private tryCinch(sq: Squad) {
-    if (sq.cinchState !== 0 || sq.cinchCharge < CFG.cinchChargeMax || sq.alive < 2) return;
+    if (sq.cinchState !== 0) return;
+    if (sq.cinchCharge < CFG.cinchChargeMax || sq.alive < 2) {
+      if (sq.isPlayer) {
+        audio.play("denied", { vol: 0.45 });
+        this.pushToast("CINCH NOT CHARGED", "cut rivals with the wire to charge it", "#8fa3b8");
+      }
+      return;
+    }
     if (sq.energy < CFG.cinchCost) {
       if (sq.isPlayer) audio.play("denied", { vol: 0.5 });
       return;
@@ -402,7 +442,10 @@ export class World {
     if (want && sq.spin > 0.1) {
       sq.energy = Math.max(0, sq.energy - CFG.spinCost * dt * sq.spin);
       sq.energyDelay = CFG.wireRegenDelay;
-      sq.spinPhase += CFG.spinRate * sq.spin * dt;
+      // Slots must never outrun the bots that have to stand in them, so the
+      // whirl rate falls off as the band widens: tight bands are the blender.
+      const rate = Math.min(CFG.spinRateMax, CFG.spinTangential / Math.max(50, this.effRadius(sq)));
+      sq.spinPhase += rate * sq.spin * dt;
       if (sq.isPlayer && this.rng.chance(dt * 12)) audio.play("spin-loop", { vol: 0.25, rate: 0.9 + this.rng.range(0, 0.25), throttle: 0.07 });
     }
     if (sq.energy <= 0 && sq.brownout <= 0) {
@@ -564,7 +607,7 @@ export class World {
     if (!b.isPlayer) {
       const dx = b.sx - b.x, dy = b.sy - b.y;
       const d = Math.hypot(dx, dy);
-      let spd = this.botSpeed(b) * (sq.isPlayer ? CFG.allySpeedMul : 1.35) * FORMATIONS[sq.formation].speed;
+      let spd = this.botSpeed(b) * (sq.isPlayer ? CFG.allySpeedMul : 1.35) * FORMATIONS[sq.formation].speed * (1 + sq.spin * 0.4);
       if (sq.boost > 0) spd *= CFG.boostMul;
       // arrive: ease into the slot so the band doesn't jitter
       const want = d > 6 ? Math.min(spd, d * 5.5) : 0;
@@ -717,7 +760,7 @@ export class World {
           }
           if (this.rng.chance(dt * 26)) {
             this.fx.wireCut(info.cx, info.cy, this.teamGlow(sq));
-            audio.play("wire-cut", { x: info.cx, y: info.cy, vol: 0.32, rate: 0.9 + this.rng.range(0, 0.35), throttle: 0.05 });
+            audio.play("wire-cut", { x: info.cx, y: info.cy, vol: 0.26, rate: 0.9 + this.rng.range(0, 0.35), throttle: 0.075 });
           }
         }
       }
@@ -827,7 +870,7 @@ export class World {
     }
     this.spawnBullet(b.x + Math.cos(a) * 18, b.y + Math.sin(a) * 18, a, dmg, sq);
     audio.play(sq.isPlayer ? "shot-ally" : "shot-enemy", {
-      x: b.x, y: b.y, vol: sq.isPlayer ? 0.34 : 0.26, rate: 0.92 + this.rng.range(0, 0.16), throttle: 0.03,
+      x: b.x, y: b.y, vol: sq.isPlayer ? 0.30 : 0.23, rate: 0.92 + this.rng.range(0, 0.16), throttle: 0.055,
     });
     this.fx.particle({
       x: b.x + Math.cos(a) * 20, y: b.y + Math.sin(a) * 20, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60,

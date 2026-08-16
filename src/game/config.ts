@@ -8,7 +8,7 @@ export const CFG = {
   botRegen: 4.6,
   botRegenDelay: 5.0,
 
-  playerSpeed: 232,
+  playerSpeed: 248,
   allySpeedMul: 1.55,
   enemySpeed: 208,
 
@@ -22,7 +22,7 @@ export const CFG = {
   radiusDefault: 138,
   radiusRate: 190,
   wireDps: 33,
-  playerWireMul: 1.5,
+  playerWireMul: 1.40,
   wireThickness: 11,
   wireEnergyMax: 100,
   wireRegen: 9.5,
@@ -32,7 +32,8 @@ export const CFG = {
   wireBulletCost: 3.4,     // energy per bullet absorbed
   brownoutTime: 3.4,
   spinCost: 15,
-  spinRate: 3.9,           // rad/s of extra band rotation
+  spinTangential: 330,     // u/s the slots travel while spinning; rate follows from the span
+  spinRateMax: 3.4,        // rad/s ceiling for very tight bands
   spinDamageMul: 1.85,
   knockback: 260,
 
@@ -116,7 +117,7 @@ export const TEAM_COLORS = [
 
 export const DIFFICULTIES = [
   { key: "scrap",   name: "SCRAPYARD",   blurb: "rivals are sloppy",       dmgMul: 0.62, accMul: 0.66, aggro: 0.84 },
-  { key: "live",    name: "LIVE WIRE",   blurb: "the intended tension",    dmgMul: 1.0,  accMul: 0.98, aggro: 0.96 },
+  { key: "live",    name: "LIVE WIRE",   blurb: "the intended tension",    dmgMul: 1.12, accMul: 1.05, aggro: 1.02 },
   { key: "arc",     name: "ARC FLASH",   blurb: "rivals hunt in packs",    dmgMul: 1.3,  accMul: 1.14, aggro: 1.18 },
 ];
 
