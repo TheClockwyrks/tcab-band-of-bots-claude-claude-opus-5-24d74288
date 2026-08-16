@@ -88,6 +88,7 @@ export class World {
   private claimed = new Set<Pickup>();
   private lastCinchTime = -99;
   private lowEnergyWarn = 0;
+  private primeSeen = new Set<number>();
 
   constructor(seed: number, difficulty: number) {
     this.rng = new Rng(seed);
@@ -1207,7 +1208,7 @@ export class World {
           const label = names[Math.min(this.combo, names.length - 1)];
           this.pushToast(label, `${this.combo} chassis in ${(2.6 - this.comboT + 2.6).toFixed(1)}s`, this.combo >= 4 ? "#ffe066" : "#a7f4ff");
           this.fx.addFlash(0.10 + this.combo * 0.02, "#bff0ff");
-          audio.play("squad-wipe", { vol: 0.35 + Math.min(0.4, this.combo * 0.08), rate: 1 + this.combo * 0.05 });
+          audio.play("combo", { vol: 0.5 + Math.min(0.35, this.combo * 0.07), rate: 0.94 + this.combo * 0.07 });
         }
       }
     }
@@ -1372,7 +1373,7 @@ export class World {
           psys.play(this.fx, "mod", p.x, p.y, { scale: 1.8, tint: "#ffffff" });
           if (sq.isPlayer) {
             this.pushToast("SURGE", `${CFG.surgeTime}s of free wire`, "#ffffff");
-            audio.play("wire-online", { vol: 1 });
+            audio.play("surge-take", { vol: 1 });
             this.fx.addFlash(0.3, "#ffffff");
             this.fx.addShake(7);
           } else {
@@ -1601,6 +1602,14 @@ export class World {
       if (dist2(b.x, b.y, px, py) < 1000 * 1000) n++;
     }
     this.threat = n;
+    // a PRIME band coming into range announces itself once
+    for (const sq of this.squads) {
+      if (!sq.elite || sq.eliminated || this.primeSeen.has(sq.id)) continue;
+      if (dist2(this.anchorX(sq), this.anchorY(sq), px, py) > 900 * 900) continue;
+      this.primeSeen.add(sq.id);
+      this.pushToast(`PRIME ${sq.name}`, "heavier hulls — two mods if you take them", "#7fffd8");
+      audio.play("prime-near", { vol: 0.8 });
+    }
   }
 }
 

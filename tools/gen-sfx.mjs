@@ -372,6 +372,48 @@ sfx("zone-close", 1600, (a) => {
   a.reverb({ size: 0.7, mix: 0.3 });
 });
 
+sfx("surge-take", 1500, (a) => {
+  a.voice("s", "saw", { freq: 110, dur: 900, gain: -8 });
+  a.pitch("s", 880, 850);
+  a.env("s", { env: "swell" });
+  a.filter("s", { type: "lowpass", cutoff: 500, to: 6000, over: 880 });
+  a.voice("b1", "square", { freq: 523, dur: 700, start: 350, gain: -12 });
+  a.env("b1", { env: "gate" });
+  a.voice("b2", "square", { freq: 784, dur: 700, start: 430, gain: -13 });
+  a.env("b2", { env: "gate" });
+  a.voice("b3", "sine", { freq: 1568, dur: 600, start: 520, gain: -12 });
+  a.env("b3", { env: "pluck" });
+  a.voice("n", "noise", { dur: 700, gain: -16 });
+  a.env("n", { env: "swell" });
+  a.filter("n", { type: "highpass", cutoff: 3000 });
+  a.reverb({ size: 0.6, mix: 0.28 });
+  a.comp();
+});
+
+sfx("prime-near", 1600, (a) => {
+  a.voice("d", "saw", { freq: 55, dur: 1200, gain: -7 });
+  a.vib("d", 3, 8);
+  a.env("d", { env: "swell" });
+  a.dist("d", 2.0);
+  a.filter("d", { type: "lowpass", cutoff: 420 });
+  a.voice("m", "square", { freq: 233, dur: 900, start: 180, gain: -18 });
+  a.env("m", { env: "swell" });
+  a.filter("m", { type: "bandpass", cutoff: 900, q: 3 });
+  a.reverb({ size: 0.8, mix: 0.35 });
+});
+
+sfx("combo", 520, (a) => {
+  a.voice("a", "square", { freq: 880, dur: 130, gain: -12 });
+  a.pitch("a", 1320, 120);
+  a.env("a", { env: "gate" });
+  a.filter("a", { type: "lowpass", cutoff: 5000 });
+  a.voice("b", "sine", { freq: 1760, dur: 240, start: 90, gain: -12 });
+  a.env("b", { env: "pluck" });
+  a.voice("c", "sine", { freq: 2640, dur: 200, start: 170, gain: -16 });
+  a.env("c", { env: "pluck" });
+  a.reverb({ size: 0.35, mix: 0.2 });
+});
+
 /* ------------------------------------------------------------------- ui */
 
 sfx("ui-move", 140, (a) => {
