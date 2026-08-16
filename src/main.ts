@@ -42,11 +42,13 @@ let showMap = false;
 let acc = 0;
 let seenHelp = false;
 let fpsSmooth = 60;
-const perf = { step: 0, render: 0, hud: 0 };
+const perf = { step: 0, render: 0, hud: 0, post: 0 };
+let bloomOn = true;
+let bloomProbe = 0;
 
 const SAVE_KEY = "arcwire.save.v1";
-interface Save { runs: number; wins: number; best: number; bestKills: number; totalKills: number; longest: number; seenHelp: boolean; sfx: number; music: number; }
-let save: Save = { runs: 0, wins: 0, best: 99, bestKills: 0, totalKills: 0, longest: 0, seenHelp: false, sfx: 0.85, music: 0.6 };
+interface Save { runs: number; wins: number; best: number; bestKills: number; totalKills: number; longest: number; seenHelp: boolean; sfx: number; music: number; bloom: boolean; }
+let save: Save = { runs: 0, wins: 0, best: 99, bestKills: 0, totalKills: 0, longest: 0, seenHelp: false, sfx: 0.85, music: 0.6, bloom: true };
 try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) save = { ...save, ...JSON.parse(raw) };
@@ -67,6 +69,7 @@ async function boot() {
   await loadAudio(audio.ctx!, (f) => { bootBar.style.width = `${55 + f * 45}%`; });
   bootBar.style.width = "100%";
   seenHelp = save.seenHelp;
+  bloomOn = save.bloom !== false;
   bootEl.style.transition = "opacity .45s";
   bootEl.style.opacity = "0";
   setTimeout(() => bootEl.remove(), 500);
@@ -81,6 +84,7 @@ function startRun() {
   cam.x = p.x; cam.y = p.y; cam.scale = 1;
   state = "play";
   overT = 0;
+  bloomProbe = 0;
   audio.resume();
   audio.playMusic("battle", 2.0);
   world.pushToast("DROP COMPLETE", "32 bands are live", "#5fe6ff");
@@ -96,6 +100,7 @@ function frame(now: number) {
   time += dt;
   fpsSmooth = fpsSmooth * 0.92 + (1 / Math.max(0.0005, raw)) * 0.08;
 
+  if (input.hit("KeyB")) { bloomOn = !bloomOn; bloomProbe = 0; save.bloom = bloomOn; persist(); }
   if (input.hit("KeyM")) {
     save.sfx = save.sfx > 0 ? 0 : 0.85;
     save.music = save.music > 0 ? 0 : 0.6;
@@ -119,7 +124,7 @@ function frame(now: number) {
 
 function updateMenu(dt: number) {
   menuT += dt;
-  if (input.anyHit()) audio.resume();
+  audio.resume();
   if (audio.ctx?.state === "running") audio.playMusic("menu", 2.2, 0.9);
 
   if (input.hit("ArrowLeft") || input.hit("KeyA")) { menuSel = 0; difficulty = Math.max(0, difficulty - 1); audio.play("ui-move", { vol: 0.5 }); }
@@ -135,6 +140,8 @@ function updateMenu(dt: number) {
 
 function updateHelp(dt: number) {
   menuT += dt;
+  audio.resume();
+  if (!world && audio.ctx?.state === "running") audio.playMusic("menu", 1.6, 0.9);
   if (input.hit("Enter") || input.hit("Space") || input.mouse.leftPressed || input.hit("Escape")) {
     audio.play("ui-select", { vol: 0.8 });
     if (world && state === "help") { state = "play"; return; }
@@ -236,9 +243,41 @@ function render(w: World) {
   post();
 }
 
-/** Cheap screen-space finish: scanlines and a corner vignette. */
+/** Cheap screen-space finish: additive bloom, scanlines and a corner vignette. */
 let scanline: CanvasPattern | null = null;
+const bloomA = document.createElement("canvas");
+const bloomB = document.createElement("canvas");
+function bloom() {
+  const bw = Math.max(2, Math.floor(cw / 5)), bh = Math.max(2, Math.floor(ch / 5));
+  if (bloomA.width !== bw || bloomA.height !== bh) {
+    bloomA.width = bw; bloomA.height = bh;
+    bloomB.width = Math.max(2, bw >> 1); bloomB.height = Math.max(2, bh >> 1);
+  }
+  const ga = bloomA.getContext("2d")!;
+  const gb = bloomB.getContext("2d")!;
+  ga.globalCompositeOperation = "source-over";
+  ga.clearRect(0, 0, bw, bh);
+  ga.drawImage(canvas, 0, 0, bw, bh);
+  gb.clearRect(0, 0, bloomB.width, bloomB.height);
+  gb.drawImage(bloomA, 0, 0, bloomB.width, bloomB.height);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.25;
+  ctx.drawImage(bloomA, 0, 0, cw, ch);
+  ctx.globalAlpha = 0.20;
+  ctx.drawImage(bloomB, 0, 0, cw, ch);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+}
+
 function post() {
+  if (bloomOn) {
+    const p0 = performance.now();
+    bloom();
+    const cost = performance.now() - p0;
+    perf.post = perf.post * 0.85 + cost * 0.15;
+    // Bloom is a luxury: if this machine cannot afford it, drop it for good.
+    if (++bloomProbe > 130 && perf.post > 4.5) { bloomOn = false; save.bloom = false; persist(); }
+  }
   if (!scanline) {
     const c = document.createElement("canvas");
     c.width = 1; c.height = 3;
@@ -444,7 +483,7 @@ function drawPause() {
     "R — restart run",
     "H — how to play",
     "X — quit to menu",
-    `[ ] — music ${Math.round(save.music * 100)}%     - = — sfx ${Math.round(save.sfx * 100)}%`,
+    `[ ] — music ${Math.round(save.music * 100)}%    - = — sfx ${Math.round(save.sfx * 100)}%    B — glow ${bloomOn ? "on" : "off"}`,
   ];
   for (let i = 0; i < rows.length; i++) {
     text(ctx, rows[i], cw / 2, ch / 2 - 40 + i * 32, 18, i === 4 ? "#6e93a8" : "#cfe9ff", "center", 600, 2);
@@ -610,7 +649,11 @@ function drawOver(w: World) {
   kills: world?.pSquad.kills,
   radius: world?.pSquad.radius, eff: world ? Math.round(world.effRadius(world.pSquad)) : 0, cinch: world?.pSquad.cinchState, form: world?.pSquad.formation,
   slots: world ? world.pSquad.bots.map(b=>[Math.round(b.x-world!.player.x),Math.round(b.y-world!.player.y)]) : [],
-  step: +perf.step.toFixed(2), render: +perf.render.toFixed(2), hud: +perf.hud.toFixed(2),
+  step: +perf.step.toFixed(2), render: +perf.render.toFixed(2), hud: +perf.hud.toFixed(2), post: +perf.post.toFixed(2), bloom: bloomOn,
 });
+
+for (const ev of ["pointerdown", "keydown", "touchstart"]) {
+  addEventListener(ev, () => audio.resume(), { once: false, passive: true });
+}
 
 boot();
