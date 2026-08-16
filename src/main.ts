@@ -499,12 +499,41 @@ function drawOver(w: World) {
   ctx.globalAlpha = 1;
 }
 
+(window as any).__aimHint = () => {
+  const w = world; if (!w) return null;
+  const p = w.player;
+  let best: any = null, bd = Infinity;
+  for (const o of w.squads) {
+    if (o.isPlayer || o.eliminated) continue;
+    const d = Math.hypot(w.anchorX(o) - p.x, w.anchorY(o) - p.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  if (!best) return null;
+  const dx = w.anchorX(best) - p.x, dy = w.anchorY(best) - p.y;
+  const a = Math.atan2(dy, dx);
+  const key = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "KeyD" : "KeyA") : (dy > 0 ? "KeyS" : "KeyW");
+  return { mx: cw / 2 + Math.cos(a) * 260, my: ch / 2 + Math.sin(a) * 260, key, d: Math.round(bd) };
+};
 (window as any).__CFG = CFG;
 (window as any).__ff = (secs: number) => {
   const w = world; if (!w) return "no world";
-  const cmd: any = { mx: 0, my: 0, aimX: w.player.x + 200, aimY: w.player.y, spin: false, boost: false, cinch: false, mark: false, formation: -1, radiusDelta: 0 };
-  for (let i = 0; i < secs * 60; i++) { w.step(1 / 60, cmd); if (w.over) break; }
-  return { bands: w.squadsAlive, bots: w.botsAlive };
+  for (let i = 0; i < secs * 60; i++) {
+    const p = w.player;
+    let near = Infinity, tx = w.zone.cx, ty = w.zone.cy;
+    for (const o of w.squads) {
+      if (o.isPlayer || o.eliminated) continue;
+      const d = Math.hypot(w.anchorX(o) - p.x, w.anchorY(o) - p.y);
+      if (d < near) { near = d; }
+    }
+    const a = Math.atan2(ty - p.y, tx - p.x);
+    const cmd: any = {
+      mx: Math.cos(a), my: Math.sin(a), aimX: tx, aimY: ty,
+      spin: false, boost: false, cinch: false, mark: false, formation: -1, radiusDelta: 0,
+    };
+    w.step(1 / 60, cmd);
+    if (w.over) break;
+  }
+  return { bands: w.squadsAlive, bots: w.botsAlive, over: w.over };
 };
 
 /** Drives the player band with a simple bot so balance can be measured. */

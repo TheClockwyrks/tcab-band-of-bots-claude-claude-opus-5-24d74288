@@ -8,31 +8,29 @@ const b=await chromium.launch({args:["--no-sandbox"]});
 const p=await b.newPage({viewport:{width:1440,height:810}});
 p.on("pageerror",e=>console.log("ERR",e.message));
 await p.goto("http://localhost:8126/b/",{waitUntil:"networkidle"});
-await p.waitForTimeout(1500);
+await p.waitForTimeout(1200);
 await p.evaluate(()=>localStorage.setItem("arcwire.save.v1", JSON.stringify({seenHelp:true,runs:3,wins:1,best:2,bestKills:31,totalKills:74,sfx:0,music:0})));
 await p.reload({waitUntil:"networkidle"});
 await p.waitForTimeout(1500);
 await p.keyboard.press("Enter");
-await p.waitForTimeout(800);
+await p.waitForTimeout(700);
 fs.mkdirSync("shots",{recursive:true});
-// fast-forward to a thinned field, then drive into the nearest band
-console.log(await p.evaluate(()=>window.__ff(75)));
-await p.waitForTimeout(300);
-await p.screenshot({path:"shots/10-mid.png"});
-// hunt: aim at nearest enemy and charge
-for (let i=0;i<10;i++){
-  const dir = await p.evaluate(()=>{
-    const w=window.__dbg; const g=(window).__world; return null;
-  });
-  await p.mouse.move(1000, 300);
-  await p.keyboard.down("KeyD"); await p.mouse.down();
-  await p.waitForTimeout(400);
-  await p.keyboard.up("KeyD");
-  await p.waitForTimeout(200);
+const secs = +(process.argv[2]||60);
+console.log("ff", await p.evaluate((s)=>window.__ff(s), secs));
+// steer toward the nearest rival band using in-page state
+await p.evaluate(()=>{ (window).__autoAim = true; });
+for (let i=0;i<26;i++){
+  const m = await p.evaluate(()=>window.__aimHint());
+  if (m) { await p.mouse.move(m.mx, m.my); }
+  await p.mouse.down();
+  await p.evaluate(()=>{ (window).__hold = true; });
+  await p.keyboard.down(m && m.key || "KeyW");
+  await p.waitForTimeout(220);
+  await p.keyboard.up(m && m.key || "KeyW");
 }
 await p.screenshot({path:"shots/11-fight.png"});
 await p.mouse.up();
-await p.keyboard.down("Tab"); await p.waitForTimeout(400);
+await p.keyboard.down("Tab"); await p.waitForTimeout(350);
 await p.screenshot({path:"shots/12-map.png"});
 await p.keyboard.up("Tab");
 console.log(await p.evaluate(()=>window.__dbg()));

@@ -75,6 +75,7 @@ export class World {
   zone = { cx: 0, cy: 0, r: CFG.arenaRadius, target: CFG.arenaRadius, prev: CFG.arenaRadius, stage: -1, phase: 0, t: CFG.zonePrep, dps: 0, nextCx: 0, nextCy: 0 };
 
   private scratch: Bot[] = [];
+  private claimed = new Set<Pickup>();
   private lastCinchTime = -99;
   private lowEnergyWarn = 0;
 
@@ -539,17 +540,20 @@ export class World {
         if (far < 1250) { rescuer.sx = bestCore.x; rescuer.sy = bestCore.y; }
       }
     }
-    // hurt bots divert to nearby repair cells
+    // A single hurt bot may peel off for a repair cell — never the whole band,
+    // and never while the shape is what is keeping the squad alive.
+    const taken = this.claimed;
+    taken.clear();
     for (const b of followers) {
       if (b === rescuer) continue;
       if (b.hp > b.maxHp * 0.62) continue;
-      let bp: Pickup | null = null, bd = 420 * 420;
+      let bp: Pickup | null = null, bd = 400 * 400;
       for (const p of this.pickups) {
-        if (p.kind !== "cell") continue;
+        if (p.kind !== "cell" || taken.has(p)) continue;
         const d = dist2(p.x, p.y, b.x, b.y);
         if (d < bd) { bd = d; bp = p; }
       }
-      if (bp) { b.sx = bp.x; b.sy = bp.y; }
+      if (bp) { taken.add(bp); b.sx = bp.x; b.sy = bp.y; }
     }
   }
 
@@ -565,8 +569,26 @@ export class World {
       // arrive: ease into the slot so the band doesn't jitter
       const want = d > 6 ? Math.min(spd, d * 5.5) : 0;
       const nx = d > 0.001 ? dx / d : 0, ny = d > 0.001 ? dy / d : 0;
-      b.vx = approach(b.vx, nx * want, 13, dt);
-      b.vy = approach(b.vy, ny * want, 13, dt);
+      // steer around cover instead of grinding into it
+      let ax2 = nx, ay2 = ny;
+      if (want > 1) {
+        for (const p of this.pylons) {
+          const dx2 = p.x - b.x, dy2 = p.y - b.y;
+          const along = dx2 * nx + dy2 * ny;
+          if (along < 0 || along > 220) continue;
+          const side = dx2 * -ny + dy2 * nx;
+          const clear = p.r + CFG.botRadius + 16;
+          if (Math.abs(side) > clear) continue;
+          const push = (clear - Math.abs(side)) / clear;
+          const sgn = side >= 0 ? -1 : 1;
+          ax2 += -ny * sgn * push * 1.6;
+          ay2 += nx * sgn * push * 1.6;
+        }
+        const l2 = Math.hypot(ax2, ay2) || 1;
+        ax2 /= l2; ay2 /= l2;
+      }
+      b.vx = approach(b.vx, ax2 * want, 13, dt);
+      b.vy = approach(b.vy, ay2 * want, 13, dt);
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
 
@@ -639,6 +661,13 @@ export class World {
   private buildRing(sq: Squad) {
     sq.ring.length = 0;
     for (const b of sq.bots) if (b.alive) sq.ring.push(b);
+    if (sq.ring.length < 3) return;
+    // Order the loop by angle about its own centre so the wire polygon never
+    // folds into a bow-tie when bots are shoved out of formation.
+    let cx = 0, cy = 0;
+    for (const b of sq.ring) { cx += b.x; cy += b.y; }
+    cx /= sq.ring.length; cy /= sq.ring.length;
+    sq.ring.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
   }
 
   wireLive(sq: Squad) { return sq.brownout <= 0 && sq.energy > 0 && sq.ring.length >= 2; }

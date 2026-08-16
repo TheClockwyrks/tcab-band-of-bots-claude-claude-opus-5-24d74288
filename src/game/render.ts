@@ -234,6 +234,22 @@ function drawWires(ctx: CanvasRenderingContext2D, w: World, view: any, t: number
     const alpha = live ? 0.42 + energy * 0.58 : 0.16;
     const power = live ? 1 : 0.3;
 
+    // The enclosed area is the thing the whole game is about — tint it so the
+    // player can always read what is inside the loop.
+    if (segs.length >= 3) {
+      ctx.globalCompositeOperation = "lighter";
+      ctx.beginPath();
+      ctx.moveTo(segs[0][0].x, segs[0][0].y);
+      for (let i = 1; i < segs.length; i++) ctx.lineTo(segs[i][0].x, segs[i][0].y);
+      ctx.closePath();
+      const ready = sq.isPlayer && sq.cinchCharge >= CFG.cinchChargeMax && sq.cinchState === 0;
+      ctx.globalAlpha = live ? (sq.isPlayer ? (ready ? 0.10 + Math.sin(t * 7) * 0.05 : 0.055) : 0.035) : 0.015;
+      ctx.fillStyle = ready ? "#ffffff" : col.main;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+
     ctx.lineCap = "round";
     const spin = sq.spin;
     for (let pass = 0; pass < 3; pass++) {
