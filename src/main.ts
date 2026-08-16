@@ -556,6 +556,8 @@ function drawHelp() {
     cw / 2, y1 + 22, 14, "#7fa8bd", "center", 600, 0.5);
   text(ctx, "Wipe a band and it drops a WIRE MOD. Drive over it — it upgrades all four of you instantly.",
     cw / 2, y1 + 44, 14, "#7fa8bd", "center", 600, 0.5);
+  text(ctx, "A SURGE CELL drops into the ring every minute or so: free wire energy to whoever takes it.",
+    cw / 2, y1 + 66, 14, "#7fa8bd", "center", 600, 0.5);
   const pulse = 0.6 + Math.sin(menuT * 3.4) * 0.4;
   ctx.globalAlpha = pulse;
   text(ctx, "ENTER TO CONTINUE", cw / 2, ch - 48, 22, "#ffe066", "center", 700, 7);
