@@ -38,8 +38,8 @@ to six minutes.
 
 There is no order menu and nothing to click through. Your three bots hold the shape of the
 loop around you at all times, pick their own targets, shoot on their own, steer around cover,
-dive for repair cells when they're hurt, and go pick each other up when someone goes down. You never babysit
-them. You give them exactly two inputs, and both are on the mouse:
+dive for repair cells when they're hurt, and go pick each other up when someone goes
+down. You never babysit them. You give them exactly two inputs, and both are on the mouse:
 
 - **Where the loop points.** Wherever your cursor is, the band leans that way. Push the loop
   forward over a rival and it wraps them; back off and it trails behind you as a shield.
@@ -87,7 +87,8 @@ cinch deletes an entire rival band at once.
 A bot that hits zero hull ejects a **core** instead of dying outright. Stand near a teammate's
 core for a couple of seconds and they reboot back into the loop — and they will do exactly the
 same for you. Get knocked out yourself and the camera stays on your core while your band
-fights its way over to you; you can still right-click to call targets while you wait. Only a
+fights its way over to you — and you are not a spectator: the loop still forms around your
+core, so you can keep spinning it and calling targets while you wait for the reboot. Only a
 full band wipe, with every core burned out, ends your run.
 
 ## Wire mods
