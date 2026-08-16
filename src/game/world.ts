@@ -69,6 +69,10 @@ export class World {
   squadsAlive = 0;
   rebootWarn = 0;
   killsThisRun = 0;
+  combo = 0;
+  comboT = 0;
+  bestCombo = 0;
+  firstBlood = false;
   layout = 0;
   hitStop = 0;
   intro = CFG.introTime;
@@ -254,6 +258,7 @@ export class World {
     this.updateFeed(dt);
     this.computeThreat();
     this.updateTips();
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
   }
 
   /** The drop: bands fall into the yard before anything is allowed to shoot. */
@@ -1109,8 +1114,22 @@ export class World {
       src.kills++;
       if (src.isPlayer) {
         this.killsThisRun++;
+        this.combo = this.comboT > 0 ? this.combo + 1 : 1;
+        this.comboT = 2.6;
+        this.bestCombo = Math.max(this.bestCombo, this.combo);
         this.fx.text(b.x, b.y - 26, "DOWN", "#a7f4ff", 20, 0.9);
-        audio.play("kill-chime", { vol: 0.55 });
+        audio.play("kill-chime", { vol: 0.55, rate: 1 + Math.min(4, this.combo - 1) * 0.11 });
+        if (!this.firstBlood) {
+          this.firstBlood = true;
+          this.pushToast("FIRST CUT", "the yard knows you now", "#a7f4ff");
+        }
+        if (this.combo >= 2) {
+          const names = ["", "", "DOUBLE CUT", "TRIPLE CUT", "QUAD CUT", "OVERLOAD", "MELTDOWN"];
+          const label = names[Math.min(this.combo, names.length - 1)];
+          this.pushToast(label, `${this.combo} chassis in ${(2.6 - this.comboT + 2.6).toFixed(1)}s`, this.combo >= 4 ? "#ffe066" : "#a7f4ff");
+          this.fx.addFlash(0.10 + this.combo * 0.02, "#bff0ff");
+          audio.play("squad-wipe", { vol: 0.35 + Math.min(0.4, this.combo * 0.08), rate: 1 + this.combo * 0.05 });
+        }
       }
     }
     if (sq.isPlayer) {

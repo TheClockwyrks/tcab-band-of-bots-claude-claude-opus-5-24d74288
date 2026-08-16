@@ -517,28 +517,57 @@ function drawOver(w: World) {
   const title = won ? "LAST BAND LIVE" : `BAND DOWN`;
   const col = won ? "#5affc0" : "#ff6a6a";
   ctx.globalAlpha = a;
-  text(ctx, title, cw / 2, ch / 2 - 132, 52, col, "center", 700, 12);
-  text(ctx, won ? "the yard is yours" : `placed #${w.placement} of ${CFG.squads}`, cw / 2, ch / 2 - 98, 18, "#9fc3d6", "center", 600, 3);
+  text(ctx, title, cw / 2, ch / 2 - 148, 52, col, "center", 700, 12);
+  text(ctx, won ? "the yard is yours" : `placed #${w.placement} of ${CFG.squads}`, cw / 2, ch / 2 - 114, 18, "#9fc3d6", "center", 600, 3);
 
   const rows: [string, string][] = [
     ["PLACEMENT", won ? "#1" : `#${w.placement}`],
     ["BOTS DOWNED", `${w.pSquad.kills}`],
     ["BANDS WIPED", `${w.pSquad.tier}`],
+    ["BEST CUT", `${w.bestCombo}x`],
     ["SURVIVED", fmtTime(w.time)],
-    ["WIRE MODS", `${Object.values(w.pSquad.mods).reduce((s, v) => s + v, 0)}`],
   ];
-  const y0 = ch / 2 - 56;
+  // panel behind the numbers so the live yard stays visible but never illegible
+  const panelW = Math.min(820, cw - 80), panelH = 232;
+  const panelX = cw / 2 - panelW / 2, panelY = ch / 2 - 76;
+  ctx.fillStyle = "rgba(4,8,15,0.93)";
+  ctx.strokeStyle = "rgba(120,200,230,0.28)";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.roundRect(panelX, panelY, panelW, panelH, 10); ctx.fill(); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cw / 2, panelY + 18); ctx.lineTo(cw / 2, panelY + panelH - 18);
+  ctx.strokeStyle = "rgba(120,200,230,0.16)"; ctx.stroke();
+  const colX = panelX + 24;
+  const y0 = panelY + 46;
   for (let i = 0; i < rows.length; i++) {
     const yy = y0 + i * 30;
-    text(ctx, rows[i][0], cw / 2 - 20, yy, 16, "#6e93a8", "right", 700, 2);
-    text(ctx, rows[i][1], cw / 2 + 20, yy, 20, "#e9ffff", "left", 700, 1);
+    text(ctx, rows[i][0], colX + 190, yy, 16, "#6e93a8", "right", 700, 2);
+    text(ctx, rows[i][1], colX + 212, yy, 20, "#e9ffff", "left", 700, 1);
   }
   const mods = Object.keys(w.pSquad.mods).filter((k) => w.pSquad.mods[k] > 0);
+  text(ctx, mods.length ? "WIRE MODS" : "NO MODS RECOVERED", colX + 190, y0 + rows.length * 30 + 6, 12, "#4c6d80", "right", 700, 3);
   for (let i = 0; i < mods.length; i++) {
     const m = MODS.find((mm) => mm.key === mods[i])!;
     const im = img(m.icon);
-    const x = cw / 2 - (mods.length * 40) / 2 + i * 40;
-    if (im) ctx.drawImage(im, x, y0 + rows.length * 30 + 8, 34, 34);
+    const x = colX + 212 + (i % 6) * 32;
+    if (im) ctx.drawImage(im, x, y0 + rows.length * 30 - 12 + Math.floor(i / 6) * 32, 28, 28);
+  }
+
+  // standings: who actually did the damage out there
+  const board = w.squads.slice().sort((a, b) => b.kills - a.kills || b.placement - a.placement).slice(0, 6);
+  const bx = cw / 2 + 34;
+  text(ctx, "TOP BANDS", bx, y0 - 20, 12, "#4c6d80", "left", 700, 4);
+  for (let i = 0; i < board.length; i++) {
+    const sq = board[i];
+    const yy = y0 + i * 26;
+    const mine = sq.isPlayer;
+    const col = mine ? "#e9ffff" : (sq.elite ? "#7fffd8" : TEAM_COLORS[sq.color].main);
+    ctx.globalAlpha = a * (mine ? 1 : 0.8);
+    text(ctx, `${i + 1}`, bx, yy, 14, "#4c6d80", "left", 700, 1);
+    text(ctx, `${sq.elite ? "\u25c6 " : ""}${sq.name}`, bx + 24, yy, 15, col, "left", 700, 1);
+    text(ctx, `${sq.kills}`, bx + 230, yy, 15, "#8fb6d6", "right", 700, 1);
+    text(ctx, sq.eliminated ? `#${sq.placement}` : "alive", bx + 300, yy, 13, sq.eliminated ? "#5c7285" : "#5affc0", "right", 600, 1);
+    ctx.globalAlpha = a;
   }
   if (overT > 1.2) {
     const pulse = 0.6 + Math.sin(overT * 3.4) * 0.4;
