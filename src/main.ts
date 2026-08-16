@@ -164,7 +164,11 @@ function updatePlay(dt: number) {
   let steps = 0;
   const H = 1 / 60;
   const t0 = performance.now();
-  while (acc >= H && steps < 4) { w.step(H, cmd); acc -= H; steps++; cmd.mark = false; cmd.cinch = false; cmd.formation = -1; }
+  while (acc >= H && steps < 4) {
+    w.step(H, cmd); acc -= H; steps++;
+    // edge-triggered and per-frame inputs must only land on the first sub-step
+    cmd.mark = false; cmd.cinch = false; cmd.formation = -1; cmd.radiusDelta = 0;
+  }
   const t1 = performance.now();
 
   updateCamera(dt, w);

@@ -847,7 +847,7 @@ export class World {
   /* ------------------------------------------------------------------ guns */
 
   private updateGuns(dt: number) {
-    const near: Bot[] = [];
+    const near: Bot[] = this.scratch;
     for (const b of this.bots) {
       if (!b.alive || b.isPlayer) continue;
       const sq = b.squad;
@@ -863,9 +863,8 @@ export class World {
       if (!b.target) continue;
       const t = b.target;
       const d = Math.hypot(t.x - b.x, t.y - b.y);
-      if (d > range) continue;
+      if (d > range || b.fireCd > 0) continue;
       if (this.blocked(b, t)) continue;
-      if (b.fireCd > 0) continue;
       const rate = sq.isPlayer
         ? CFG.allyFireRate * (1 + 0.35 * (sq.mods.repeat || 0))
         : CFG.enemyFireRate * (1 + sq.tier * 0.05) * DIFFICULTIES[this.difficulty].accMul;
@@ -930,7 +929,7 @@ export class World {
   }
 
   private updateBullets(dt: number) {
-    const near: Bot[] = [];
+    const near: Bot[] = this.scratch;
     for (const bl of this.bullets) {
       if (!bl.active) continue;
       bl.life -= dt;
@@ -1136,12 +1135,12 @@ export class World {
   /* --------------------------------------------------------------- pickups */
 
   private updatePickups(dt: number) {
+    const near: Bot[] = this.scratch;
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const p = this.pickups[i];
       p.t += dt;
       p.life -= dt;
       if (p.life <= 0) { this.pickups.splice(i, 1); continue; }
-      const near: Bot[] = [];
       this.grid.query(p.x - 34, p.y - 34, p.x + 34, p.y + 34, near);
       for (const b of near) {
         if (!b.alive) continue;
