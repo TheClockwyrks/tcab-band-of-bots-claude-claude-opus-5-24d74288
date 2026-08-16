@@ -350,10 +350,10 @@ function drawMenu() {
   } else {
     text(ctx, "ARCWIRE", cw / 2, ch * 0.32, 76, "#a7f4ff", "center", 700, 14);
   }
-  text(ctx, "128 BOTS · 32 BANDS · ONE WIRE LEFT LIVE", cw / 2, ch * 0.28 + 172, 15, "#6ea8c4", "center", 600, 6);
+  text(ctx, "128 BOTS · 32 BANDS · ONE WIRE LEFT LIVE", cw / 2, ch * 0.28 + Math.min(172, ch * 0.20), 15, "#6ea8c4", "center", 600, 6);
 
   // difficulty picker
-  const y = ch * 0.60;
+  const y = Math.min(ch * 0.60, ch * 0.28 + Math.min(172, ch * 0.20) + 74);
   text(ctx, "THREAT LEVEL", cw / 2, y - 34, 12, "#4d788a", "center", 700, 5);
   for (let i = 0; i < DIFFICULTIES.length; i++) {
     const d = DIFFICULTIES[i];
@@ -368,11 +368,12 @@ function drawMenu() {
   }
   text(ctx, "A / D  or  ← →  to choose", cw / 2, y + 62, 13, "#4c6d80", "center", 600, 2);
 
+  const promptY = Math.min(ch * 0.86, ch - 118);
   const pulse = 0.65 + Math.sin(menuT * 3.2) * 0.35;
   ctx.globalAlpha = pulse;
-  text(ctx, "PRESS  ENTER  TO DROP", cw / 2, ch * 0.86, 26, "#ffe066", "center", 700, 8);
+  text(ctx, "PRESS  ENTER  TO DROP", cw / 2, promptY, 26, "#ffe066", "center", 700, 8);
   ctx.globalAlpha = 1;
-  text(ctx, "H — how to play        M — mute", cw / 2, ch * 0.86 + 28, 13, "#5b7d92", "center", 600, 3);
+  text(ctx, "H — how to play        M — mute", cw / 2, promptY + 28, 13, "#5b7d92", "center", 600, 3);
 
   // career stats
   if (save.runs > 0) {
@@ -383,7 +384,7 @@ function drawMenu() {
       ["BEST KILLS", `${save.bestKills}`],
       ["TOTAL KILLS", `${save.totalKills}`],
     ];
-    const wdt = 150;
+    const wdt = Math.min(150, cw / 6);
     const x0 = cw / 2 - (stats.length * wdt) / 2;
     for (let i = 0; i < stats.length; i++) {
       text(ctx, stats[i][1], x0 + i * wdt + wdt / 2, ch - 46, 22, "#8fd6ef", "center", 700, 1);
@@ -412,15 +413,16 @@ function drawHelp() {
   text(ctx, "Drag the loop through rivals to cut them. Trap them inside it and CINCH.",
     cw / 2, 130, 16, "#8fc0d6", "center", 600, 1);
 
-  const x = cw / 2 - 350, y0 = 176;
+  const rowH = ch < 700 ? 30 : 36;
+  const x = cw / 2 - 350, y0 = ch < 700 ? 158 : 176;
   for (let i = 0; i < HELP_ROWS.length; i++) {
-    const yy = y0 + i * 36;
+    const yy = y0 + i * rowH;
     ctx.fillStyle = i % 2 ? "rgba(10,20,34,0.5)" : "rgba(14,28,44,0.5)";
-    ctx.fillRect(x, yy - 20, 700, 32);
+    ctx.fillRect(x, yy - 20, 700, rowH - 4);
     text(ctx, HELP_ROWS[i][0], x + 14, yy, 16, "#ffe066", "left", 700, 1.5);
     text(ctx, HELP_ROWS[i][1], x + 250, yy, 16, "#bfe0ef", "left", 600, 0.5);
   }
-  const y1 = y0 + HELP_ROWS.length * 36 + 26;
+  const y1 = y0 + HELP_ROWS.length * rowH + 26;
   text(ctx, "WIRE ENERGY drains when you spin, cut, clash or block. Empty it and your wire dies for a few seconds.",
     cw / 2, y1, 14, "#7fa8bd", "center", 600, 0.5);
   text(ctx, "Downed bots eject a CORE. Stand near a teammate's core to reboot them — they will do the same for you.",

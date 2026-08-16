@@ -36,6 +36,8 @@ export const CFG = {
   spinRateMax: 3.4,        // rad/s ceiling for very tight bands
   spinDamageMul: 1.85,
   knockback: 260,
+  snareDpsMul: 0.42,       // damage per second inside an enemy loop, as a share of wire dps
+  snareSlow: 0.72,         // speed multiplier while snared
 
   // Cinch
   cinchCost: 34,

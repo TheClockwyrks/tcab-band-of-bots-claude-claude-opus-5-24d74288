@@ -223,6 +223,7 @@ export class World {
     for (const sq of this.squads) if (!sq.eliminated) this.buildRing(sq);
 
     this.wireVsBots(dt);
+    this.loopInteriors(dt);
     this.wireVsWires(dt);
     this.updateGuns(dt);
     this.updateBullets(dt);
@@ -633,7 +634,8 @@ export class World {
       b.vx = approach(b.vx, ax2 * want, 13, dt);
       b.vy = approach(b.vy, ay2 * want, 13, dt);
     }
-    b.x += b.vx * dt; b.y += b.vy * dt;
+    const drag = b.snared > 0.15 ? CFG.snareSlow : 1;
+    b.x += b.vx * dt * drag; b.y += b.vy * dt * drag;
 
     // pylon collision
     for (const p of this.pylons) {
@@ -664,6 +666,8 @@ export class World {
     b.muzzle = Math.max(0, b.muzzle - dt * 12);
     b.lastHurt += dt;
     b.spawnT = Math.max(0, b.spawnT - dt);
+    b.snared = Math.max(0, b.snared - dt * 3.2);
+    if (b.snared <= 0) b.snaredBy = -1;
     if (b.lastHurt > CFG.botRegenDelay && b.hp < b.maxHp) {
       b.hp = Math.min(b.maxHp, b.hp + CFG.botRegen * dt);
     }
@@ -762,6 +766,43 @@ export class World {
             this.fx.wireCut(info.cx, info.cy, this.teamGlow(sq));
             audio.play("wire-cut", { x: info.cx, y: info.cy, vol: 0.26, rate: 0.9 + this.rng.range(0, 0.35), throttle: 0.075 });
           }
+        }
+      }
+    }
+  }
+
+  /** Anything standing inside a closed loop is caught in the field it encloses:
+   *  it bleeds and it drags. Encircling is a weapon in its own right. */
+  private loopInteriors(dt: number) {
+    const near: Bot[] = this.scratch;
+    const poly: number[] = [];
+    for (const sq of this.squads) {
+      if (sq.eliminated || !this.wireLive(sq) || sq.ring.length < 3) continue;
+      poly.length = 0;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const b of sq.ring) {
+        poly.push(b.x, b.y);
+        if (b.x < x0) x0 = b.x; if (b.x > x1) x1 = b.x;
+        if (b.y < y0) y0 = b.y; if (b.y > y1) y1 = b.y;
+      }
+      const modMul = (1 + 0.35 * (sq.mods.barb || 0)) * (sq.isPlayer ? CFG.playerWireMul : 1);
+      const diffMul = sq.isPlayer ? 1 : DIFFICULTIES[this.difficulty].dmgMul * (1 + sq.tier * 0.06);
+      const dps = CFG.wireDps * CFG.snareDpsMul * modMul * diffMul * (1 + sq.spin * 0.5);
+      this.grid.query(x0, y0, x1, y1, near);
+      for (const o of near) {
+        if (!o.alive || o.squad === sq) continue;
+        if (!pointInPoly(poly, o.x, o.y)) continue;
+        o.snared = 1;
+        o.snaredBy = sq.id;
+        this.damage(o, dps * dt, sq);
+        sq.energy = Math.max(0, sq.energy - CFG.wireHitCost * 0.45 * dt);
+        sq.energyDelay = CFG.wireRegenDelay;
+        if (this.rng.chance(dt * 5)) {
+          this.fx.particle({
+            x: o.x + this.rng.range(-16, 16), y: o.y + this.rng.range(-16, 16),
+            vx: this.rng.range(-40, 40), vy: this.rng.range(-40, 40),
+            life: 0.3, max: 0.3, size: 13, color: this.teamGlow(sq), tex: "p-spark", grow: -18,
+          });
         }
       }
     }

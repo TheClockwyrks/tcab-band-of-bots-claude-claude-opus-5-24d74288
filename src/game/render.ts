@@ -396,6 +396,16 @@ function drawBots(ctx: CanvasRenderingContext2D, w: World, view: any, t: number)
       ctx.fillStyle = sq.isPlayer ? "#5affc0" : (frac > 0.4 ? col.main : "#ff5f5f");
       ctx.fillRect(b.x - wdt / 2, b.y - 32, wdt * frac, hgt);
     }
+    // caught inside somebody's loop
+    if (b.snared > 0.15) {
+      const by = b.snaredBy >= 0 ? TEAM_COLORS[w.squads[b.snaredBy].color] : null;
+      const ready = b.snaredBy === 0 && w.pSquad.cinchCharge >= CFG.cinchChargeMax;
+      ctx.strokeStyle = ready ? "#ffffff" : (by ? by.glow : "#ffffff");
+      ctx.lineWidth = ready ? 3 : 2;
+      ctx.globalAlpha = (ready ? 0.55 + Math.sin(t * 12) * 0.35 : 0.4) * Math.min(1, b.snared);
+      ctx.beginPath(); ctx.arc(b.x, b.y, 22 + Math.sin(t * 8 + b.id) * 2, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
     // marked target
     if (w.pSquad.markTarget === b) {
       ctx.strokeStyle = "#ffe066"; ctx.lineWidth = 2.5;
