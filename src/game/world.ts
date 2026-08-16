@@ -1,4 +1,4 @@
-import { CFG, FORMATIONS, FormationId, MODS, SQUAD_NAMES, PRIME_NAMES, ALLY_NAMES, DIFFICULTIES } from "./config";
+import { CFG, FORMATIONS, FormationId, MODS, SQUAD_NAMES, PRIME_NAMES, ALLY_NAMES, DIFFICULTIES, HEAVY_SLOT, HEAVY_HP, HEAVY_SPEED } from "./config";
 import { Bot, Bullet, Pickup, Pylon, Squad, makeBot } from "./entities";
 import { Rng } from "../core/rng";
 import { TAU, clamp, approach, angleLerp, segPointInfo, segIntersect, pointInPoly, dist2 } from "../core/math";
@@ -182,6 +182,7 @@ export class World {
         const name = s === 0 ? (i === 0 ? "YOU" : ALLY_NAMES[i - 1]) : `${sq.name}-${i + 1}`;
         const b = makeBot(this.bots.length, sq, i, name, cx + Math.cos(ba) * 90, cy + Math.sin(ba) * 90);
         b.isPlayer = s === 0 && i === 0;
+        if (i === HEAVY_SLOT) { b.maxHp = Math.round(CFG.botHp * HEAVY_HP); b.hp = b.maxHp; }
         b.dropDelay = s === 0 ? 0.5 + i * 0.22 : this.rng.range(0.1, 1.5);
         sq.bots.push(b);
         this.bots.push(b);
@@ -210,7 +211,11 @@ export class World {
       sq.name = PRIME_NAMES[k % PRIME_NAMES.length];
       sq.ai.aggression *= 1.12;
       sq.radius = 168;
-      for (const b of sq.bots) { b.maxHp = Math.round(CFG.botHp * 1.32); b.hp = b.maxHp; b.name = `${sq.name}-${b.slot + 1}`; }
+      for (const b of sq.bots) {
+        b.maxHp = Math.round(CFG.botHp * 1.32 * (b.slot === HEAVY_SLOT ? HEAVY_HP : 1));
+        b.hp = b.maxHp;
+        b.name = `${sq.name}-${b.slot + 1}`;
+      }
     }
 
     this.pSquad = this.squads[0];
@@ -476,7 +481,8 @@ export class World {
   botSpeed(b: Bot) {
     const sq = b.squad;
     const base = b.isPlayer ? CFG.playerSpeed : (sq.isPlayer ? CFG.playerSpeed : CFG.enemySpeed);
-    return base * (1 + 0.13 * (sq.mods.servo || 0)) * (1 + sq.tier * 0.02);
+    const role = b.slot === HEAVY_SLOT ? HEAVY_SPEED : 1;
+    return base * role * (1 + 0.13 * (sq.mods.servo || 0)) * (1 + sq.tier * 0.02);
   }
 
   private updateSquadState(sq: Squad, dt: number) {

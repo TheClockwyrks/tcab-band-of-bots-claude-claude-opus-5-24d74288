@@ -1,6 +1,6 @@
 import { img } from "../core/assets";
 import { TAU, clamp } from "../core/math";
-import { CFG, FORMATIONS, MODS, TEAM_COLORS } from "./config";
+import { CFG, FORMATIONS, MODS, TEAM_COLORS, HEAVY_SLOT } from "./config";
 import { Bot, Squad } from "./entities";
 import { World } from "./world";
 import { recolor } from "./fx";
@@ -368,7 +368,7 @@ function drawBots(ctx: CanvasRenderingContext2D, w: World, view: any, t: number)
     const sq = b.squad;
     const col = TEAM_COLORS[sq.color];
     const lead = b.slot === 0;
-    const key = lead ? `bot-lead-${col.key}` : `bot-${col.key}`;
+    const key = lead ? `bot-lead-${col.key}` : (b.slot === HEAVY_SLOT ? `bot-heavy-${col.key}` : `bot-${col.key}`);
     const im = img(key) || img("bot-lead-player");
     if (!im) continue;
     if (b.drop > 0) { drawFalling(ctx, b, col, lead, t); continue; }
@@ -498,7 +498,7 @@ function drawBandLabels(ctx: CanvasRenderingContext2D, w: World, view: any, t: n
 /** A bot still falling into the yard: landing marker, long shadow, thruster plume. */
 function drawFalling(ctx: CanvasRenderingContext2D, b: Bot, col: typeof TEAM_COLORS[number], lead: boolean, t: number) {
   const k = b.drop;
-  const key = lead ? `bot-lead-${col.key}` : `bot-${col.key}`;
+  const key = lead ? `bot-lead-${col.key}` : (b.slot === HEAVY_SLOT ? `bot-heavy-${col.key}` : `bot-${col.key}`);
   const im = img(key);
   if (!im) return;
   const lift = 760 * Math.pow(k, 1.7);

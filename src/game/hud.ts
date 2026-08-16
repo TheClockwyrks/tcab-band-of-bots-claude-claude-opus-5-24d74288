@@ -1,6 +1,6 @@
 import { img } from "../core/assets";
 import { TAU, clamp } from "../core/math";
-import { CFG, FORMATIONS, MODS, TEAM_COLORS } from "./config";
+import { CFG, FORMATIONS, MODS, TEAM_COLORS, HEAVY_SLOT } from "./config";
 import { World } from "./world";
 import { recolor } from "./fx";
 
@@ -152,7 +152,7 @@ function drawRoster(ctx: CanvasRenderingContext2D, w: World, t: number) {
     // chip
     ctx.save();
     ctx.globalAlpha = dead ? 0.4 : 1;
-    const im = img(b.slot === 0 ? "bot-lead-player" : "bot-player");
+    const im = img(b.slot === 0 ? "bot-lead-player" : (b.slot === HEAVY_SLOT ? "bot-heavy-player" : "bot-player"));
     if (im) ctx.drawImage(im, x + 6, yy + 5, 30, 30);
     ctx.restore();
     text(ctx, b.name, x + 42, yy + 17, 15, dead ? "#7d8fa0" : (b.isPlayer ? "#e9ffff" : "#bfe8ff"), "left", 700, 1);

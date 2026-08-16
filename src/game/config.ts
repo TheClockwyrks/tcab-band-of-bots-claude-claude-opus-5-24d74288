@@ -22,7 +22,7 @@ export const CFG = {
   radiusDefault: 138,
   radiusRate: 190,
   wireDps: 33,
-  playerWireMul: 1.40,
+  playerWireMul: 1.44,
   wireThickness: 11,
   wireEnergyMax: 100,
   wireRegen: 9.5,
@@ -125,8 +125,8 @@ export const TEAM_COLORS = [
 
 export const DIFFICULTIES = [
   { key: "scrap",   name: "SCRAPYARD",   blurb: "rivals are sloppy",       dmgMul: 0.62, accMul: 0.66, aggro: 0.84 },
-  { key: "live",    name: "LIVE WIRE",   blurb: "the intended tension",    dmgMul: 1.12, accMul: 1.05, aggro: 1.02 },
-  { key: "arc",     name: "ARC FLASH",   blurb: "rivals hunt in packs",    dmgMul: 1.3,  accMul: 1.14, aggro: 1.18 },
+  { key: "live",    name: "LIVE WIRE",   blurb: "the intended tension",    dmgMul: 1.12, accMul: 1.02, aggro: 1.0 },
+  { key: "arc",     name: "ARC FLASH",   blurb: "rivals hunt in packs",    dmgMul: 1.24, accMul: 1.10, aggro: 1.14 },
 ];
 
 export const SQUAD_NAMES = [
@@ -137,5 +137,9 @@ export const SQUAD_NAMES = [
 ];
 
 export const PRIME_NAMES = ["OBSIDIAN", "TITAN", "VANTA", "MERIDIAN", "KESTREL"];
+
+export const HEAVY_SLOT = 1;
+export const HEAVY_HP = 1.22;
+export const HEAVY_SPEED = 0.94;
 
 export const ALLY_NAMES = ["PIP", "GRAM", "NOX"];

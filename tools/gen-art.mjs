@@ -159,9 +159,54 @@ function bot(name, t, lead) {
   });
 }
 
+/** The heavy: a squat, twin-pronged chassis so a band never reads as four clones. */
+function heavy(name, t) {
+  canvas(name, 64, 64, (d) => {
+    d.rect(12, 36, 20, 18, M0);
+    d.rect(14, 38, 16, 14, M1);
+    d.circ(32, 36, 18, M1);
+    d.circ(32, 36, 15, M2);
+    d.circ(32, 36, 12, M1);
+    d.ring(32, 36, 18, M3);
+    // shoulder blocks
+    d.rect(3, 24, 15, 16, M0);
+    d.rect(4, 25, 13, 14, M1);
+    d.rect(5, 27, 10, 5, t.main);
+    d.rect(5, 34, 10, 2, M0);
+    d.ring(10, 32, 8, M3);
+    // prong
+    d.rect(9, 10, 7, 16, M2);
+    d.rect(10, 11, 5, 14, M1);
+    d.rect(10, 7, 5, 5, M0);
+    d.circ(12, 8, 2, t.glow);
+    // thruster
+    d.rect(6, 47, 9, 6, M3);
+    d.rect(7, 49, 7, 5, t.main);
+    d.rect(9, 52, 3, 3, t.glow);
+    // wire nub
+    d.circ(2, 40, 4, M0);
+    d.circ(2, 40, 2, t.glow);
+    d.line(19, 26, 19, 48, M0);
+    d.rect(20, 46, 10, 4, t.deep);
+    d.mirror(32);
+    d.rect(29, 16, 7, 12, M2);
+    d.rect(30, 17, 5, 10, M1);
+    d.rect(29, 12, 7, 5, M0);
+    d.circ(32, 13, 2, t.main);
+    d.circ(32, 36, 9, M3);
+    d.ring(32, 36, 9, M2);
+    d.circ(32, 36, 7, t.deep);
+    d.circ(32, 36, 5, t.main);
+    d.circ(32, 36, 3, t.glow);
+    d.circ(32, 36, 1, "#ffffff");
+    d.rect(26, 29, 13, 3, M0);
+  });
+}
+
 for (const [key, t] of Object.entries(TEAMS)) {
   bot(`bot-${key}`, t, false);
   bot(`bot-lead-${key}`, t, true);
+  heavy(`bot-heavy-${key}`, t);
 }
 
 /* -------------------------------------------------------------- particles */
